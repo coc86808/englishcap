@@ -16,6 +16,7 @@ export function Header() {
   const navItems = [
     { href: "/", label: t("navStudio") },
     { href: "/packs", label: t("navPacks") },
+    { href: "/study", label: t("navStudy") },
     ...(user ? [{ href: "/decks", label: t("navDecks") }] : []),
     { href: "/order", label: t("navOrder") },
     ...(user ? [{ href: "/orders", label: t("navOrders") }] : []),

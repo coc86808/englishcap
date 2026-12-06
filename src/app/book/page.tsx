@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import {
   BoardQuestionRecord,
@@ -223,18 +224,26 @@ export default function InteractiveBookPage() {
                       </div>
                     )}
                   </div>
-                  {lessonBoardWords.length > 0 && (
-                    <button
-                      type="button"
-                      className="btn btn-accent btn-sm"
-                      disabled={addingAll}
-                      onClick={handleAddAllLessonWords}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    <Link
+                      href={`/study?unitId=${encodeURIComponent(activeLesson.unitId)}&lessonId=${encodeURIComponent(activeLesson.id)}`}
+                      className="btn btn-primary btn-sm"
                     >
-                      {addingAll
-                        ? "Adding..."
-                        : `${t("addAllBoardWords")} (${lessonBoardWords.length})`}
-                    </button>
-                  )}
+                      {t("practiceLessonMcq")}
+                    </Link>
+                    {lessonBoardWords.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-accent btn-sm"
+                        disabled={addingAll}
+                        onClick={handleAddAllLessonWords}
+                      >
+                        {addingAll
+                          ? "Adding..."
+                          : `${t("addAllBoardWords")} (${lessonBoardWords.length})`}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className={styles.passageBody}>

@@ -56,6 +56,12 @@ export default function DecksPage() {
     router.push("/order");
   }
 
+  function studyDeck(deck: ClientDeck) {
+    setStudioDeckTitle(deck.title);
+    setStudioCards(deck.cards);
+    router.push("/study?mode=flashcards&source=studio");
+  }
+
   async function saveRename(deckId: string) {
     if (!renameText.trim()) return;
     const res = await fetch(`/api/decks/${deckId}`, {
@@ -149,6 +155,9 @@ export default function DecksPage() {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => openInStudio(deck)}>
                   {t("openInStudio")}
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => studyDeck(deck)}>
+                  {t("studyDeck3d")}
                 </button>
                 <button
                   type="button"
