@@ -1,0 +1,292 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Lang, TRANSLATIONS, TranslationKey } from "@/lib/i18n";
+import { ClientFlashcard, ClientUser } from "@/lib/types";
+import { PublicStoreSettings } from "@/lib/pricing";
+import { PrintLayout } from "@/lib/pdfLayout";
+
+const LANG_STORAGE_KEY = "englishcap_lang";
+const GUEST_DECK_STORAGE_KEY = "englishcap_guest_deck";
+
+export interface PendingAuthAction {
+  type: "pdf" | "order";
+  layout?: PrintLayout;
+}
+
+interface AppContextValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
+  user: ClientUser | null;
+  authLoading: boolean;
+  refreshUser: () => Promise<ClientUser | null>;
+  logout: () => Promise<void>;
+  settings: PublicStoreSettings | null;
+  refreshSettings: () => Promise<void>;
+  studioDeckTitle: string;
+  setStudioDeckTitle: (title: string) => void;
+  studioCards: ClientFlashcard[];
+  setStudioCards: React.Dispatch<React.SetStateAction<ClientFlashcard[]>>;
+  addCardsToStudio: (cards: Omit<ClientFlashcard, "id">[]) => void;
+  authModalOpen: boolean;
+  openAuthModal: (pending?: PendingAuthAction | null) => void;
+  closeAuthModal: () => void;
+  handleAuthSuccess: (loggedInUser: ClientUser) => Promise<void>;
+  triggerPdfDownload: (layout: PrintLayout, cardsOverride?: ClientFlashcard[], titleOverride?: string) => Promise<void>;
+  pdfDownloading: boolean;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [lang, setLangState] = useState<Lang>("en");
+  const [user, setUser] = useState<ClientUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [settings, setSettings] = useState<PublicStoreSettings | null>(null);
+
+  const [studioDeckTitle, setStudioDeckTitle] = useState("HSC Vocabulary Deck");
+  const [studioCards, setStudioCards] = useState<ClientFlashcard[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAuthAction | null>(null);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === "bn" || savedLang === "en") {
+        setLangState(savedLang);
+      }
+      const savedDeck = localStorage.getItem(GUEST_DECK_STORAGE_KEY);
+      if (savedDeck) {
+        const parsed = JSON.parse(savedDeck);
+        if (typeof parsed?.title === "string") setStudioDeckTitle(parsed.title);
+        if (Array.isArray(parsed?.cards)) setStudioCards(parsed.cards);
+      }
+    } catch {
+      // ignore localStorage errors
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(
+        GUEST_DECK_STORAGE_KEY,
+        JSON.stringify({ title: studioDeckTitle, cards: studioCards })
+      );
+    } catch {
+      // ignore
+    }
+  }, [studioDeckTitle, studioCards, hydrated]);
+
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) => {
+      let str: string = TRANSLATIONS[lang][key] || TRANSLATIONS.en[key] || key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+        }
+      }
+      return str;
+    },
+    [lang]
+  );
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      const data = await res.json();
+      setUser(data.user || null);
+      return data.user || null;
+    } catch {
+      setUser(null);
+      return null;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  const refreshSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setSettings(data.settings || null);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshUser();
+    refreshSettings();
+  }, [refreshUser, refreshSettings]);
+
+  const logout = useCallback(async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    router.refresh();
+  }, [router]);
+
+  const addCardsToStudio = useCallback((newCards: Omit<ClientFlashcard, "id">[]) => {
+    setStudioCards((prev) => {
+      const existingWords = new Set(prev.map((c) => c.word.toLowerCase()));
+      const additions: ClientFlashcard[] = [];
+      for (const c of newCards) {
+        const norm = c.word.trim().toLowerCase();
+        if (!norm || existingWords.has(norm)) continue;
+        existingWords.add(norm);
+        additions.push({
+          ...c,
+          id: `card_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        });
+      }
+      return [...prev, ...additions];
+    });
+  }, []);
+
+  const openAuthModal = useCallback((pending: PendingAuthAction | null = null) => {
+    setPendingAction(pending);
+    setAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+    setPendingAction(null);
+  }, []);
+
+  const triggerPdfDownload = useCallback(
+    async (
+      layout: PrintLayout,
+      cardsOverride?: ClientFlashcard[],
+      titleOverride?: string
+    ) => {
+      const targetCards = cardsOverride ?? studioCards;
+      const targetTitle = titleOverride ?? studioDeckTitle;
+      if (targetCards.length === 0) return;
+
+      setPdfDownloading(true);
+      try {
+        const res = await fetch("/api/pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            layout,
+            deckTitle: targetTitle,
+            cards: targetCards,
+          }),
+        });
+
+        if (res.status === 401) {
+          openAuthModal({ type: "pdf", layout });
+          return;
+        }
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert(err.error || "Could not generate PDF.");
+          return;
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(targetTitle || "englishcap")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")}-${layout.toLowerCase()}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } finally {
+        setPdfDownloading(false);
+      }
+    },
+    [studioCards, studioDeckTitle, openAuthModal]
+  );
+
+  const handleAuthSuccess = useCallback(
+    async (loggedInUser: ClientUser) => {
+      setUser(loggedInUser);
+      setAuthModalOpen(false);
+
+      // Auto-sync guest deck to DB if cards exist
+      if (studioCards.length > 0) {
+        try {
+          await fetch("/api/decks/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: studioDeckTitle || "My Study Desk Deck",
+              cards: studioCards,
+            }),
+          });
+        } catch {
+          // non-blocking
+        }
+      }
+
+      const action = pendingAction;
+      setPendingAction(null);
+
+      if (action?.type === "pdf") {
+        await triggerPdfDownload(action.layout || "FOLD");
+      } else if (action?.type === "order") {
+        router.push("/order");
+      }
+    },
+    [studioCards, studioDeckTitle, pendingAction, triggerPdfDownload, router]
+  );
+
+  return (
+    <AppContext.Provider
+      value={{
+        lang,
+        setLang,
+        t,
+        user,
+        authLoading,
+        refreshUser,
+        logout,
+        settings,
+        refreshSettings,
+        studioDeckTitle,
+        setStudioDeckTitle,
+        studioCards,
+        setStudioCards,
+        addCardsToStudio,
+        authModalOpen,
+        openAuthModal,
+        closeAuthModal,
+        handleAuthSuccess,
+        triggerPdfDownload,
+        pdfDownloading,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used inside AppProvider");
+  return ctx;
+}

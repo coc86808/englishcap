@@ -1,0 +1,242 @@
+.hero {
+  padding: 36px 0 28px;
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.heroTitle {
+  font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  max-width: 780px;
+  margin-top: 12px;
+}
+
+.heroSub {
+  font-size: 1.02rem;
+  color: var(--ink-muted);
+  max-width: 720px;
+  margin-top: 12px;
+}
+
+.studioGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  margin-top: 26px;
+  align-items: start;
+}
+
+.inputCard {
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.modeRow {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.singleRow {
+  display: flex;
+  gap: 10px;
+}
+
+.progressWrap {
+  margin-top: 12px;
+}
+
+.progressBar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-paper-tint);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+.deckBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.titleInput {
+  flex: 1;
+  min-width: 200px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.flashcardItem {
+  padding: 16px;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.wordRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.wordHeading {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.cardTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bnBig {
+  font-family: var(--font-bn);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.metaLine {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.editGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.editFull {
+  grid-column: 1 / -1;
+}
+
+.previewSticky {
+  position: sticky;
+  top: 82px;
+}
+
+.stickyActionBar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 30;
+  margin-top: 26px;
+  padding: 14px 18px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid var(--primary-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stickyBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sectionBlock {
+  margin-top: 52px;
+}
+
+.sectionTitle {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.stepCard {
+  padding: 20px;
+}
+
+.stepCard h3 {
+  font-size: 1.02rem;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.stepCard p {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.deliveryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.deliveryPill {
+  flex: 1;
+  min-width: 220px;
+  padding: 14px 16px;
+  background: var(--bg-sage);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .studioGrid {
+    grid-template-columns: 1fr;
+  }
+  .previewSticky {
+    position: static;
+  }
+  .stepsGrid {
+    grid-template-columns: 1fr;
+  }
+  .editGrid {
+    grid-template-columns: 1fr;
+  }
+  .singleRow {
+    flex-direction: column;
+  }
+}

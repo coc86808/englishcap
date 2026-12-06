@@ -1,0 +1,99 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.sectionCard {
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+.sectionHeading {
+  font-size: 1.12rem;
+  color: var(--primary);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.payOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  background: var(--bg-card);
+  margin-bottom: 10px;
+}
+
+.payOptionActive {
+  border-color: var(--primary);
+  background: var(--bg-sage);
+}
+
+.mfsBox {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--bg-ivory);
+  border: 1.5px dashed var(--accent);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mfsNumberRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.summarySticky {
+  position: sticky;
+  top: 84px;
+  padding: 22px;
+}
+
+.summaryLine {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 0.94rem;
+}
+
+.summaryTotal {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0 6px;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .twoCol {
+    grid-template-columns: 1fr;
+  }
+  .summarySticky {
+    position: static;
+  }
+}

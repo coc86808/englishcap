@@ -1,0 +1,200 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.layoutTabs {
+  display: inline-flex;
+  background: var(--bg-paper-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  gap: 3px;
+}
+
+.layoutTab {
+  border: none;
+  background: transparent;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.layoutTabActive {
+  background: var(--bg-card);
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.sheetFrame {
+  background: #FFFFFF;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: 0 6px 22px rgba(26, 33, 30, 0.07);
+}
+
+.sheetMeta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-subtle);
+  margin-bottom: 10px;
+}
+
+/* Fold Preview */
+.foldStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foldStrip {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  border: 1.5px dashed var(--accent);
+  border-radius: 6px;
+  overflow: hidden;
+  min-height: 112px;
+}
+
+.foldFront {
+  background: var(--bg-ivory);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.foldCrease {
+  border-left: 1.5px dotted var(--accent);
+  position: relative;
+}
+
+.foldBack {
+  background: #FFFFFF;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Duplex Preview */
+.duplexSideToggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.duplexGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.duplexCard {
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  padding: 10px;
+  min-height: 108px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.duplexFront {
+  background: var(--bg-ivory);
+}
+
+.duplexBack {
+  background: #FFFFFF;
+}
+
+.duplexEmpty {
+  border: 1px dashed #E8E2D7;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(216, 209, 196, 0.25) 6px,
+    rgba(216, 209, 196, 0.25) 12px
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-subtle);
+  font-size: 0.72rem;
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.cardWord {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+  margin: 4px 0 2px;
+}
+
+.cardIpa {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.cardBn {
+  font-family: var(--font-bn);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.cardSmall {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 600px) {
+  .foldStrip {
+    grid-template-columns: 1fr;
+  }
+  .foldCrease {
+    border-left: none;
+    border-top: 1.5px dotted var(--accent);
+    height: 1px;
+  }
+}

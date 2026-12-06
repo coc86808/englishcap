@@ -1,0 +1,167 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String   @unique
+  passwordHash String
+  role         String   @default("STUDENT") // STUDENT | ADMIN
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  decks        Deck[]
+  orders       Order[]
+}
+
+model WordCache {
+  id              String   @id @default(cuid())
+  word            String   @unique
+  phonetic        String   @default("")
+  audioUrl        String   @default("")
+  partOfSpeech    String   @default("")
+  englishMeaning  String   @default("")
+  banglaMeaning   String   @default("")
+  synonymsJson    String   @default("[]")
+  antonymsJson    String   @default("[]")
+  exampleSentence String   @default("")
+  source          String   @default("auto")
+  isAdminOverride Boolean  @default(false)
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Deck {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String      @default("")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  cards       Flashcard[]
+
+  @@index([userId])
+}
+
+model Flashcard {
+  id              String   @id @default(cuid())
+  deckId          String
+  deck            Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  word            String
+  phonetic        String   @default("")
+  audioUrl        String   @default("")
+  partOfSpeech    String   @default("")
+  englishMeaning  String   @default("")
+  banglaMeaning   String   @default("")
+  synonymsJson    String   @default("[]")
+  antonymsJson    String   @default("[]")
+  exampleSentence String   @default("")
+  orderIndex      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([deckId])
+}
+
+model Order {
+  id                String   @id @default(cuid())
+  orderCode         String   @unique
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deckTitle         String   @default("Custom Flashcards")
+  printLayout       String   @default("DUPLEX") // DUPLEX | FOLD
+  cardCount         Int
+  cardsSnapshotJson String
+  customerName      String
+  customerPhone     String
+  deliveryZone      String   // INSIDE_DHAKA | OUTSIDE_DHAKA
+  district          String
+  address           String
+  deliveryNote      String   @default("")
+  paymentMethod     String   // COD | BKASH | NAGAD | ROCKET
+  paymentVerified   Boolean  @default(false)
+  senderPhone       String   @default("")
+  trxId             String   @default("")
+  cardsSubtotalBdt  Int
+  deliveryChargeBdt Int
+  totalBdt          Int
+  status            String   @default("PENDING") // PENDING | PAYMENT_VERIFIED | PRINTING | SHIPPED | DELIVERED | CANCELLED
+  trackingNote      String   @default("")
+  adminNote         String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model StoreSettings {
+  id                      Int      @id @default(1)
+  pricingTiersJson        String
+  extraPerCardBdt         Int      @default(3)
+  minOrderCards           Int      @default(10)
+  deliveryInsideDhakaBdt  Int      @default(60)
+  deliveryOutsideDhakaBdt Int      @default(120)
+  bkashNumber             String   @default("01700000000")
+  bkashType               String   @default("Personal")
+  bkashActive             Boolean  @default(true)
+  nagadNumber             String   @default("01800000000")
+  nagadType               String   @default("Personal")
+  nagadActive             Boolean  @default(true)
+  rocketNumber            String   @default("01900000000")
+  rocketType              String   @default("Personal")
+  rocketActive            Boolean  @default(true)
+  paymentInstructionsEn   String   @default("Use Send Money from your bKash/Nagad/Rocket app, then enter your sender mobile number and Transaction ID (TrxID) below.")
+  paymentInstructionsBn   String   @default("আপনার বিকাশ/নগদ/রকেট অ্যাপ থেকে Send Money করে নিচে প্রেরকের মোবাইল নম্বর ও Transaction ID (TrxID) লিখুন।")
+  bookPublished           Boolean  @default(false)
+  updatedAt               DateTime @updatedAt
+}
+
+model BookUnit {
+  id         String       @id @default(cuid())
+  unitNumber Int          @unique
+  titleEn    String
+  titleBn    String       @default("")
+  orderIndex Int          @default(0)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  lessons    BookLesson[]
+}
+
+model BookLesson {
+  id             String   @id @default(cuid())
+  unitId         String
+  unit           BookUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  lessonNumber   String
+  titleEn        String
+  titleBn        String   @default("")
+  contentText    String
+  boardWordsJson String   @default("[]")
+  orderIndex     Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([unitId])
+}
+
+model BoardQuestion {
+  id          String   @id @default(cuid())
+  boardCode   String
+  year        Int
+  boardLabel  String
+  passageText String
+  itemsJson   String   // JSON array of { letter, word, askType: "SYNONYM" | "ANTONYM", answer?: string }
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

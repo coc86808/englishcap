@@ -1,0 +1,116 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useApp } from "@/context/AppContext";
+import styles from "./Header.module.css";
+
+export function Header() {
+  const pathname = usePathname();
+  const { lang, setLang, t, user, logout, settings, openAuthModal } = useApp();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const showBook = Boolean(settings?.bookPublished || user?.role === "ADMIN");
+
+  const navItems = [
+    { href: "/", label: t("navStudio") },
+    ...(user ? [{ href: "/decks", label: t("navDecks") }] : []),
+    { href: "/order", label: t("navOrder") },
+    ...(user ? [{ href: "/orders", label: t("navOrders") }] : []),
+    ...(showBook
+      ? [
+          { href: "/book", label: t("navBook") },
+          { href: "/board-questions", label: t("navBoardQ") },
+        ]
+      : []),
+    ...(user?.role === "ADMIN" ? [{ href: "/admin", label: t("navAdmin") }] : []),
+  ];
+
+  return (
+    <header className={styles.header}>
+      <div className={`container ${styles.inner}`}>
+        <Link href="/" className={styles.brand}>
+          <span className={styles.brandEn}>EnglishCap</span>
+          <span className={styles.brandBn}>ইংলিশক্যাপ</span>
+        </Link>
+
+        <nav className={styles.nav} aria-label="Primary">
+          {navItems.map((item) => {
+            const active =
+              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navLink} ${active ? styles.navLinkActive : ""}`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className={styles.actions}>
+          <div className={styles.langToggle} role="group" aria-label="Language toggle">
+            <button
+              type="button"
+              className={`${styles.langBtn} ${lang === "en" ? styles.langBtnActive : ""}`}
+              onClick={() => setLang("en")}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={`${styles.langBtn} bn-text ${lang === "bn" ? styles.langBtnActive : ""}`}
+              onClick={() => setLang("bn")}
+            >
+              বাংলা
+            </button>
+          </div>
+
+          {user ? (
+            <>
+              <span className={styles.userChip} title={user.email}>
+                {user.name}
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>
+                {t("navSignOut")}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => openAuthModal(null)}
+            >
+              {t("navSignIn")}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={styles.menuBtn}
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? "✕" : "☰"}
+          </button>
+        </div>
+      </div>
+
+      <div className={`${styles.mobileNav} ${mobileOpen ? styles.mobileNavOpen : ""}`}>
+        {navItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`${styles.navLink} ${pathname === item.href ? styles.navLinkActive : ""}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
+    </header>
+  );
+}

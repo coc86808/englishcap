@@ -1,0 +1,71 @@
+import fs from "fs";
+import puppeteer from "puppeteer-core";
+import { buildFlashcardPdfHtml, PackingSlipInfo, PdfFlashcard, PrintLayout } from "@/lib/pdfTemplate";
+
+function resolveLocalChromePath(): string | null {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ].filter(Boolean) as string[];
+
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+export async function generateFlashcardPdfBuffer(options: {
+  cards: PdfFlashcard[];
+  layout: PrintLayout;
+  deckTitle?: string;
+  packingSlip?: PackingSlipInfo | null;
+}): Promise<Buffer> {
+  const html = buildFlashcardPdfHtml(options);
+  const localChromePath = !process.env.VERCEL ? resolveLocalChromePath() : null;
+
+  let browser;
+  if (localChromePath) {
+    browser = await puppeteer.launch({
+      executablePath: localChromePath,
+      headless: true,
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--font-render-hinting=none",
+      ],
+    });
+  } else {
+    const chromium = (await import("@sparticuz/chromium")).default;
+    chromium.setGraphicsMode = false;
+    const executablePath = await chromium.executablePath();
+    browser = await puppeteer.launch({
+      args: [...chromium.args, "--font-render-hinting=none"],
+      defaultViewport: chromium.defaultViewport,
+      executablePath,
+      headless: true,
+    });
+  }
+
+  try {
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: "load" });
+    await page.evaluate(async () => {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+    });
+
+    const pdfBytes = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    return Buffer.from(pdfBytes);
+  } finally {
+    await browser.close();
+  }
+}
