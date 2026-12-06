@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { AdminLayoutSkeleton } from "@/components/Skeletons";
 import styles from "./admin.module.css";
 
 const ADMIN_LINKS = [
@@ -18,11 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, authLoading, openAuthModal } = useApp();
 
   if (authLoading) {
-    return (
-      <div className="container page-shell">
-        <div className="paper-card" style={{ padding: 24 }}>Checking admin session...</div>
-      </div>
-    );
+    return <AdminLayoutSkeleton />;
   }
 
   if (!user) {

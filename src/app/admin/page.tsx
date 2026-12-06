@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { ClientFlashcard, ClientOrder } from "@/lib/types";
+import { AdminRowsSkeleton } from "@/components/Skeletons";
 import styles from "./admin.module.css";
 
 interface AdminMetrics {
@@ -166,7 +167,7 @@ export default function AdminOrdersPage() {
 
       <div className="paper-card table-wrap">
         {loading ? (
-          <div style={{ padding: 20 }}>Loading orders...</div>
+          <AdminRowsSkeleton />
         ) : orders.length === 0 ? (
           <div style={{ padding: 28, textAlign: "center", color: "var(--ink-muted)" }}>
             No orders found matching your filters.

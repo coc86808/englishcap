@@ -12,6 +12,7 @@ import {
   StudyWord,
 } from "@/lib/mcqGenerator";
 import { ClientFlashcard } from "@/lib/types";
+import { FlashcardStageSkeleton, StudySetupSkeleton } from "@/components/Skeletons";
 import styles from "./StudyHub.module.css";
 
 interface CurriculumLesson {
@@ -613,6 +614,10 @@ export function StudyHub() {
         <>
           {phase === "setup" && (
             <div className={`paper-card ${styles.setupCard}`}>
+              {curriculumLoading ? (
+                <StudySetupSkeleton />
+              ) : (
+                <>
               <div className={styles.setupGrid}>
                 <div className="field-group">
                   <label className="field-label" htmlFor="study-unit-select">
@@ -621,7 +626,6 @@ export function StudyHub() {
                   <select
                     id="study-unit-select"
                     className="select"
-                    disabled={curriculumLoading}
                     value={selectedUnitId}
                     onChange={(e) => {
                       setSelectedUnitId(e.target.value);
@@ -809,7 +813,7 @@ export function StudyHub() {
                   type="button"
                   id="start-mcq-btn"
                   className="btn btn-primary"
-                  disabled={loadingQuiz || curriculumLoading || selectedScopeWordCount === 0}
+                  disabled={loadingQuiz || selectedScopeWordCount === 0}
                   onClick={startUnitLessonMcq}
                 >
                   {loadingQuiz ? "Preparing MCQs..." : t("studyStartMcq")}
@@ -818,7 +822,7 @@ export function StudyHub() {
                   type="button"
                   id="start-3d-from-scope-btn"
                   className="btn btn-secondary"
-                  disabled={curriculumLoading || selectedScopeWordCount === 0}
+                  disabled={selectedScopeWordCount === 0}
                   onClick={() => {
                     setCardSource("curriculum");
                     setMode("flashcards");
@@ -827,6 +831,8 @@ export function StudyHub() {
                   {t("studyStartCards")}
                 </button>
               </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1223,9 +1229,7 @@ export function StudyHub() {
           </div>
 
           {loadingCards ? (
-            <div className="paper-card" style={{ padding: 36, textAlign: "center" }}>
-              Loading flashcards...
-            </div>
+            <FlashcardStageSkeleton />
           ) : !activeFlashcard ? (
             <div className="paper-card-dashed" style={{ padding: 36, textAlign: "center" }}>
               <p style={{ color: "var(--ink-muted)", marginBottom: 14 }}>

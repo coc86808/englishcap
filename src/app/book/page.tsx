@@ -10,6 +10,7 @@ import {
   tokenizeLessonWithBoardIndex,
 } from "@/lib/bookLinkerPure";
 import type { EnrichedWord } from "@/lib/wordLookup";
+import { BookPageSkeleton, WordDrawerSkeleton } from "@/components/Skeletons";
 import styles from "./page.module.css";
 
 interface BookLessonDto {
@@ -143,11 +144,7 @@ export default function InteractiveBookPage() {
   }
 
   if (loading) {
-    return (
-      <div className="container page-shell">
-        <div className="paper-card" style={{ padding: 24 }}>Loading HSC Textbook...</div>
-      </div>
-    );
+    return <BookPageSkeleton />;
   }
 
   if (!bookPublished && units.length === 0) {
@@ -297,7 +294,7 @@ export default function InteractiveBookPage() {
             </div>
 
             {drawerLoading ? (
-              <p style={{ color: "var(--ink-muted)" }}>Fetching Bangla meaning &amp; synonyms...</p>
+              <WordDrawerSkeleton />
             ) : drawerLookup ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {drawerLookup.phonetic && (

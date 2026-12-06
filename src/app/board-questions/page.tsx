@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { BoardQuestionRecord } from "@/lib/bookLinkerPure";
+import { BoardQuestionsSkeleton } from "@/components/Skeletons";
 
 export default function BoardQuestionsPage() {
   const { t, addCardsToStudio } = useApp();
@@ -68,11 +69,7 @@ export default function BoardQuestionsPage() {
   }
 
   if (loading) {
-    return (
-      <div className="container page-shell">
-        <div className="paper-card" style={{ padding: 24 }}>Loading Board Questions...</div>
-      </div>
-    );
+    return <BoardQuestionsSkeleton />;
   }
 
   if (!bookPublished && questions.length === 0) {

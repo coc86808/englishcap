@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { ClientOrder } from "@/lib/types";
+import { OrdersListSkeleton } from "@/components/Skeletons";
 
 const STEPS = ["PENDING", "PAYMENT_VERIFIED", "PRINTING", "SHIPPED", "DELIVERED"] as const;
 
@@ -44,7 +45,7 @@ export default function OrdersHistoryPage() {
       <h1 style={{ fontSize: "1.6rem", marginBottom: 20 }}>{t("myOrdersTitle")}</h1>
 
       {loading ? (
-        <div className="paper-card" style={{ padding: 24 }}>Loading orders...</div>
+        <OrdersListSkeleton />
       ) : orders.length === 0 ? (
         <div className="paper-card-dashed" style={{ padding: 32, textAlign: "center", color: "var(--ink-muted)" }}>
           {t("noOrdersYet")}

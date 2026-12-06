@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { PackCategory, ReadyPackWithPricing } from "@/lib/readyPacks";
 import { ClientFlashcard } from "@/lib/types";
+import { PackCardSkeleton } from "@/components/Skeletons";
 import styles from "./ReadyPacksSection.module.css";
 
 interface ReadyPacksSectionProps {
@@ -189,8 +190,8 @@ export function ReadyPacksSection({ mode }: ReadyPacksSectionProps) {
 
       {loading ? (
         <div className={mode === "featured" ? styles.gridFeatured : styles.gridFull}>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={`paper-card ${styles.skeletonCard}`} />
+          {(mode === "featured" ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5]).map((i) => (
+            <PackCardSkeleton key={i} />
           ))}
         </div>
       ) : (

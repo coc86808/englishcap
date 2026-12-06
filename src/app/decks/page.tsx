@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { ClientDeck } from "@/lib/types";
+import { DecksGridSkeleton } from "@/components/Skeletons";
 
 export default function DecksPage() {
   const router = useRouter();
@@ -110,7 +111,7 @@ export default function DecksPage() {
       </div>
 
       {loading ? (
-        <div className="paper-card" style={{ padding: 24 }}>Loading decks...</div>
+        <DecksGridSkeleton />
       ) : decks.length === 0 ? (
         <div className="paper-card-dashed" style={{ padding: 32, textAlign: "center" }}>
           <p style={{ color: "var(--ink-muted)", marginBottom: 14 }}>

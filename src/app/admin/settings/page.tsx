@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { PublicStoreSettings } from "@/lib/pricing";
 import { PricingTier } from "@/lib/pricing";
+import { AdminSettingsSkeleton } from "@/components/Skeletons";
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<PublicStoreSettings | null>(null);
@@ -16,7 +17,7 @@ export default function AdminSettingsPage() {
   }, []);
 
   if (!settings) {
-    return <div className="paper-card" style={{ padding: 24 }}>Loading store settings...</div>;
+    return <AdminSettingsSkeleton />;
   }
 
   function updateTier(idx: number, patch: Partial<PricingTier>) {
