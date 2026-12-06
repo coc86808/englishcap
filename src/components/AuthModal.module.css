@@ -70,9 +70,9 @@
 }
 
 .tabActive {
-  background: var(--primary);
+  background: var(--primary-solid);
   color: #FFFFFF;
-  border-color: var(--primary);
+  border-color: var(--primary-solid);
 }
 
 .form {

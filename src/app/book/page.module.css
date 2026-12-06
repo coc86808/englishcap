@@ -65,8 +65,8 @@
 }
 
 .boardWord {
-  color: #c62828;
-  background: #ffebee;
+  color: var(--danger);
+  background: var(--danger-bg);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;

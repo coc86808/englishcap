@@ -152,7 +152,7 @@
   z-index: 30;
   margin-top: 26px;
   padding: 14px 18px;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--sticky-bar-bg);
   backdrop-filter: blur(8px);
   border: 1.5px solid var(--primary-border);
   border-radius: var(--radius-lg);

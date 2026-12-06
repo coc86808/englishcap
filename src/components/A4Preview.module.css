@@ -44,11 +44,21 @@
 }
 
 .sheetFrame {
+  --bg-ivory: #FAF8F3;
+  --bg-card: #FFFFFF;
+  --primary: #14532D;
+  --accent: #B8521A;
+  --ink: #1A211E;
+  --ink-muted: #55615B;
+  --ink-subtle: #78847D;
+  --border: #D8D1C4;
+  --border-strong: #C2B9A8;
   background: #FFFFFF;
+  color: #1A211E;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 14px;
-  box-shadow: 0 6px 22px rgba(26, 33, 30, 0.07);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
 }
 
 .sheetMeta {

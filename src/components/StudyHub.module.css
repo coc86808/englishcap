@@ -42,7 +42,7 @@
 }
 
 .tabBtnActive {
-  background: var(--primary);
+  background: var(--primary-solid);
   color: #FFFFFF;
 }
 
@@ -84,7 +84,7 @@
   padding: 7px 13px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
-  background: #FFFFFF;
+  background: var(--bg-card);
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--ink);
@@ -99,13 +99,13 @@
 }
 
 .pillBtnActive {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--primary-solid);
+  border-color: var(--primary-solid);
   color: #FFFFFF;
 }
 
 .pillBtnActive:hover {
-  background: var(--primary-hover);
+  background: var(--primary-solid-hover);
   color: #FFFFFF;
 }
 
@@ -212,7 +212,7 @@
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-strong);
-  background: #FFFFFF;
+  background: var(--bg-card);
   cursor: pointer;
   display: flex;
   align-items: flex-start;
@@ -249,15 +249,15 @@
 }
 
 .optionCorrect {
-  background: #E7F5EC !important;
+  background: var(--success-soft) !important;
   border-color: var(--primary) !important;
   color: var(--primary) !important;
 }
 
 .optionCorrect .optionLetter {
-  background: var(--primary);
+  background: var(--primary-solid);
   color: #FFFFFF;
-  border-color: var(--primary);
+  border-color: var(--primary-solid);
 }
 
 .optionWrong {
@@ -339,7 +339,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--danger-bg);
-  border: 1px solid #F2C4C4;
+  border: 1px solid var(--danger-border);
 }
 
 /* 3D Flip Flashcards */

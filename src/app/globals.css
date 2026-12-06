@@ -1,13 +1,19 @@
 :root {
+  color-scheme: light;
   --bg-ivory: #FAF8F3;
   --bg-card: #FFFFFF;
   --bg-sage: #EDF5F0;
   --bg-paper-tint: #F4EFE6;
   --primary: #14532D;
   --primary-hover: #0F4023;
+  --primary-solid: #14532D;
+  --primary-solid-hover: #0F4023;
   --primary-border: #BBD8C5;
   --accent: #B8521A;
+  --accent-solid: #B8521A;
+  --accent-solid-hover: #9B4314;
   --accent-soft: #FDF1EA;
+  --accent-border: #EBC3AA;
   --ink: #1A211E;
   --ink-muted: #55615B;
   --ink-subtle: #78847D;
@@ -15,6 +21,15 @@
   --border-strong: #C2B9A8;
   --danger: #C62828;
   --danger-bg: #FFEBEE;
+  --danger-border: #F2C4C4;
+  --danger-hover: #FAD7D7;
+  --input-bg: #FFFFFF;
+  --header-bg: rgba(250, 248, 243, 0.94);
+  --sticky-bar-bg: rgba(255, 255, 255, 0.96);
+  --success-soft: #E7F5EC;
+  --primary-ring: rgba(20, 83, 45, 0.12);
+  --skeleton-a: #FFFFFF;
+  --skeleton-b: #F4EFE6;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -23,6 +38,42 @@
   --font-sans: "Plus Jakarta Sans", "Hind Siliguri", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-bn: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-ivory: #0F1512;
+  --bg-card: #161F1B;
+  --bg-sage: #1B2D24;
+  --bg-paper-tint: #1E2823;
+  --primary: #63D98F;
+  --primary-hover: #7AE3A0;
+  --primary-solid: #1F7A46;
+  --primary-solid-hover: #268F53;
+  --primary-border: #2B4B39;
+  --accent: #F08A4B;
+  --accent-solid: #C2591D;
+  --accent-solid-hover: #D46627;
+  --accent-soft: #2C1D14;
+  --accent-border: #5E3722;
+  --ink: #EDF3EF;
+  --ink-muted: #A9B8AF;
+  --ink-subtle: #7F9186;
+  --border: #28352E;
+  --border-strong: #374940;
+  --danger: #F87171;
+  --danger-bg: #2D1619;
+  --danger-border: #5C282E;
+  --danger-hover: #3B1D21;
+  --input-bg: #111915;
+  --header-bg: rgba(15, 21, 18, 0.92);
+  --sticky-bar-bg: rgba(22, 31, 27, 0.95);
+  --success-soft: #163223;
+  --primary-ring: rgba(99, 217, 143, 0.22);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --skeleton-a: #161F1B;
+  --skeleton-b: #1F2D26;
 }
 
 * {
@@ -39,6 +90,7 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 a {
@@ -109,21 +161,21 @@ select {
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: var(--primary-solid);
   color: #FFFFFF;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--primary-solid-hover);
 }
 
 .btn-accent {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #FFFFFF;
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: #9B4314;
+  background: var(--accent-solid-hover);
 }
 
 .btn-secondary {
@@ -151,11 +203,11 @@ select {
 .btn-danger {
   background: var(--danger-bg);
   color: var(--danger);
-  border-color: #F2C4C4;
+  border-color: var(--danger-border);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #FAD7D7;
+  background: var(--danger-hover);
 }
 
 .btn-sm {
@@ -184,7 +236,7 @@ select {
   padding: 10px 13px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
-  background: #FFFFFF;
+  background: var(--input-bg);
   font-size: 0.94rem;
   color: var(--ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -195,7 +247,7 @@ select {
 .select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.12);
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .textarea {
@@ -225,13 +277,13 @@ select {
 
 .badge-accent {
   background: var(--accent-soft);
-  border-color: #EBC3AA;
+  border-color: var(--accent-border);
   color: var(--accent);
 }
 
 .badge-danger {
   background: var(--danger-bg);
-  border-color: #F2C4C4;
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 
@@ -245,7 +297,7 @@ select {
 
 .alert-error {
   background: var(--danger-bg);
-  border-color: #F2C4C4;
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 

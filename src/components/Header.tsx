@@ -8,7 +8,7 @@ import styles from "./Header.module.css";
 
 export function Header() {
   const pathname = usePathname();
-  const { lang, setLang, t, user, logout, settings, openAuthModal } = useApp();
+  const { lang, setLang, theme, toggleTheme, t, user, logout, settings, openAuthModal } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const showBook = Boolean(settings?.bookPublished || user?.role === "ADMIN");
@@ -54,6 +54,26 @@ export function Header() {
         </nav>
 
         <div className={styles.actions}>
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            className={styles.themeBtn}
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? t("themeToLight") : t("themeToDark")}
+            title={theme === "dark" ? t("themeToLight") : t("themeToDark")}
+          >
+            {theme === "dark" ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            )}
+          </button>
+
           <div className={styles.langToggle} role="group" aria-label="Language toggle">
             <button
               type="button"

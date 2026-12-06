@@ -1125,7 +1125,7 @@ export function StudyHub() {
                         style={{
                           padding: 12,
                           borderRadius: 8,
-                          border: `1px solid ${a.isCorrect ? "var(--primary-border)" : "#F2C4C4"}`,
+                          border: `1px solid ${a.isCorrect ? "var(--primary-border)" : "var(--danger-border)"}`,
                           background: a.isCorrect ? "var(--bg-sage)" : "var(--danger-bg)",
                         }}
                       >

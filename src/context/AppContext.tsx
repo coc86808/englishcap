@@ -8,7 +8,10 @@ import { PublicStoreSettings } from "@/lib/pricing";
 import { PrintLayout } from "@/lib/pdfLayout";
 
 const LANG_STORAGE_KEY = "englishcap_lang";
+const THEME_STORAGE_KEY = "englishcap_theme";
 const GUEST_DECK_STORAGE_KEY = "englishcap_guest_deck";
+
+export type Theme = "light" | "dark";
 
 export interface PendingAuthAction {
   type: "pdf" | "order";
@@ -18,6 +21,9 @@ export interface PendingAuthAction {
 interface AppContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   user: ClientUser | null;
   authLoading: boolean;
@@ -44,6 +50,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [lang, setLangState] = useState<Lang>("en");
+  const [theme, setThemeState] = useState<Theme>("light");
   const [user, setUser] = useState<ClientUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [settings, setSettings] = useState<PublicStoreSettings | null>(null);
@@ -62,6 +69,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedLang === "bn" || savedLang === "en") {
         setLangState(savedLang);
       }
+      const attrTheme = document.documentElement.getAttribute("data-theme");
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      const prefersDark =
+        typeof window !== "undefined" &&
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const resolvedTheme: Theme =
+        attrTheme === "dark" || attrTheme === "light"
+          ? attrTheme
+          : savedTheme === "dark" || savedTheme === "light"
+          ? savedTheme
+          : prefersDark
+          ? "dark"
+          : "light";
+      setThemeState(resolvedTheme);
+      document.documentElement.setAttribute("data-theme", resolvedTheme);
+
       const savedDeck = localStorage.getItem(GUEST_DECK_STORAGE_KEY);
       if (savedDeck) {
         const parsed = JSON.parse(savedDeck);
@@ -94,6 +118,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, []);
+
+  const setTheme = useCallback((next: Theme) => {
+    setThemeState(next);
+    try {
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [theme, setTheme]);
 
   const t = useCallback(
     (key: TranslationKey, vars?: Record<string, string | number>) => {
@@ -275,6 +313,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         lang,
         setLang,
+        theme,
+        setTheme,
+        toggleTheme,
         t,
         user,
         authLoading,

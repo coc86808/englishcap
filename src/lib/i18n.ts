@@ -158,6 +158,8 @@ export const TRANSLATIONS = {
     studyChangeLesson: "Change Unit / Lesson",
     practiceLessonMcq: "Practice Lesson MCQ →",
     studyDeck3d: "Study 3D",
+    themeToDark: "Switch to Dark Mode",
+    themeToLight: "Switch to Light Mode",
   },
   bn: {
     brand: "EnglishCap",
@@ -316,6 +318,8 @@ export const TRANSLATIONS = {
     studyChangeLesson: "ইউনিট / লেসন পরিবর্তন",
     practiceLessonMcq: "লেসন MCQ প্র্যাকটিস →",
     studyDeck3d: "৩ডি স্টাডি",
+    themeToDark: "ডার্ক মোড চালু করুন",
+    themeToLight: "লাইট মোড চালু করুন",
   },
 } as const;
 
