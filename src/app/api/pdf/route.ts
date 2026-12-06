@@ -56,7 +56,10 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("PDF generation error:", err);
     return NextResponse.json(
-      { error: "PDF generation failed. Ensure Chrome/Chromium is available on the server." },
+      {
+        error: "PDF generation failed. Ensure Chrome/Chromium is available on the server.",
+        detail: err instanceof Error ? err.message : undefined,
+      },
       { status: 500 }
     );
   }

@@ -69,6 +69,12 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
   } catch (err) {
     console.error("Admin order PDF error:", err);
-    return NextResponse.json({ error: "Failed to generate order PDF." }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "Failed to generate order PDF.",
+        detail: err instanceof Error ? err.message : undefined,
+      },
+      { status: 500 }
+    );
   }
 }

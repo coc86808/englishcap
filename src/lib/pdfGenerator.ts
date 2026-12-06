@@ -1,4 +1,5 @@
 import fs from "fs";
+import path from "path";
 import puppeteer from "puppeteer-core";
 import { buildFlashcardPdfHtml, PackingSlipInfo, PdfFlashcard, PrintLayout } from "@/lib/pdfTemplate";
 
@@ -40,13 +41,15 @@ export async function generateFlashcardPdfBuffer(options: {
     });
   } else {
     const chromium = (await import("@sparticuz/chromium")).default;
-    chromium.setGraphicsMode = false;
-    const executablePath = await chromium.executablePath();
+    const binDir = path.join(process.cwd(), "node_modules", "@sparticuz", "chromium", "bin");
+    const executablePath = fs.existsSync(binDir)
+      ? await chromium.executablePath(binDir)
+      : await chromium.executablePath();
     browser = await puppeteer.launch({
-      args: [...chromium.args, "--font-render-hinting=none"],
+      args: chromium.args,
       defaultViewport: chromium.defaultViewport,
       executablePath,
-      headless: true,
+      headless: chromium.headless,
     });
   }
 
