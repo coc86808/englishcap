@@ -40,6 +40,28 @@ export async function generateFlashcardPdfBuffer(options: {
       ],
     });
   } else {
+    if (process.env.VERCEL && !process.env.AWS_EXECUTION_ENV && !process.env.AWS_LAMBDA_JS_RUNTIME) {
+      process.env.AWS_LAMBDA_JS_RUNTIME = "nodejs22.x";
+    }
+    if (
+      process.env.VERCEL &&
+      fs.existsSync("/tmp/chromium") &&
+      !fs.existsSync("/tmp/al2023/lib/libnss3.so")
+    ) {
+      try {
+        fs.unlinkSync("/tmp/chromium");
+      } catch {
+        // ignore
+      }
+    }
+    if (process.env.VERCEL) {
+      const al2023Lib = "/tmp/al2023/lib";
+      const cur = process.env.LD_LIBRARY_PATH || "";
+      if (!cur.split(":").includes(al2023Lib)) {
+        process.env.LD_LIBRARY_PATH = cur ? `${al2023Lib}:${cur}` : al2023Lib;
+      }
+    }
+
     const chromium = (await import("@sparticuz/chromium")).default;
     const binDir = path.join(process.cwd(), "node_modules", "@sparticuz", "chromium", "bin");
     const executablePath = fs.existsSync(binDir)
