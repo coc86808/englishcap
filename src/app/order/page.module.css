@@ -86,11 +86,52 @@
   color: var(--primary);
 }
 
+.packQuickBox {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--bg-ivory);
+  border: 1px dashed var(--primary-border);
+  border-radius: var(--radius-md);
+}
+
+.packQuickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.packQuickBtn {
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.packQuickBtn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--bg-sage);
+}
+
+.packQuickBtn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 @media (max-width: 900px) {
   .grid {
     grid-template-columns: 1fr;
   }
-  .twoCol {
+  .twoCol,
+  .packQuickGrid {
     grid-template-columns: 1fr;
   }
   .summarySticky {

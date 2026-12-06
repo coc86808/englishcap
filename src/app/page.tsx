@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { A4Preview } from "@/components/A4Preview";
+import { ReadyPacksSection } from "@/components/ReadyPacksSection";
 import { ClientFlashcard } from "@/lib/types";
 import { PrintLayout } from "@/lib/pdfLayout";
 import { calculateOrderPrice, DEFAULT_PRICING_CONFIG, toPricingConfig } from "@/lib/pricing";
@@ -183,6 +185,11 @@ export default function StudioHomePage() {
         <span className="badge badge-green">{t("heroBadge")}</span>
         <h1 className={styles.heroTitle}>{t("heroTitle")}</h1>
         <p className={styles.heroSub}>{t("heroSubtitle")}</p>
+        <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <Link href="/packs" className="btn btn-secondary btn-sm">
+            {t("browsePacksCta")}
+          </Link>
+        </div>
       </section>
 
       <div className={styles.studioGrid}>
@@ -511,6 +518,11 @@ export default function StudioHomePage() {
           </button>
         </div>
       </div>
+
+      {/* 1-Click Ready-Made HSC Packs */}
+      <section className={styles.sectionBlock}>
+        <ReadyPacksSection mode="featured" />
+      </section>
 
       {/* How It Works */}
       <section className={styles.sectionBlock}>

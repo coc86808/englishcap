@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 import { calculateOrderPrice, DEFAULT_PRICING_CONFIG, DeliveryZone, toPricingConfig } from "@/lib/pricing";
+import { ReadyPackWithPricing } from "@/lib/readyPacks";
 
 import styles from "./page.module.css";
 
@@ -23,6 +25,7 @@ export default function OrderCheckoutPage() {
     setStudioDeckTitle,
     studioCards,
     addCardsToStudio,
+    loadPackIntoStudio,
   } = useApp();
 
   const [printLayout, setPrintLayout] = useState<"DUPLEX" | "FOLD">("DUPLEX");
@@ -39,8 +42,21 @@ export default function OrderCheckoutPage() {
 
   const [quickWords, setQuickWords] = useState("");
   const [enriching, setEnriching] = useState(false);
+  const [readyPacks, setReadyPacks] = useState<ReadyPackWithPricing[]>([]);
+  const [loadingPackSlug, setLoadingPackSlug] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/packs", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.packs)) setReadyPacks(d.packs);
+      })
+      .catch(() => {
+        // non-blocking
+      });
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -89,6 +105,24 @@ export default function OrderCheckoutPage() {
       }
     } finally {
       setEnriching(false);
+    }
+  }
+
+  async function handleQuickLoadPack(pack: ReadyPackWithPricing) {
+    setError("");
+    setLoadingPackSlug(pack.slug);
+    try {
+      const res = await fetch(`/api/packs/${encodeURIComponent(pack.slug)}`, { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.cards)) {
+        loadPackIntoStudio(pack.titleEn, data.cards);
+      } else {
+        setError(data?.error || "Could not load selected ready-made pack.");
+      }
+    } catch {
+      setError("Network error while loading ready-made pack.");
+    } finally {
+      setLoadingPackSlug(null);
     }
   }
 
@@ -161,13 +195,18 @@ export default function OrderCheckoutPage() {
           <p style={{ color: "var(--ink-muted)", marginBottom: 18 }}>
             {t("authModalPreserve", { count: studioCards.length })}
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => openAuthModal({ type: "order" })}
-          >
-            {t("navSignIn")}
-          </button>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => openAuthModal({ type: "order" })}
+            >
+              {t("navSignIn")}
+            </button>
+            <Link href="/packs" className="btn btn-secondary">
+              {t("browsePacksCta")}
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -227,6 +266,47 @@ export default function OrderCheckoutPage() {
                 </label>
               </div>
             </div>
+
+            {readyPacks.length > 0 && (
+              <div className={styles.packQuickBox}>
+                <div style={{ fontWeight: 700, fontSize: "0.86rem", color: "var(--primary)" }}>
+                  {t("orderPickPackTitle")}
+                </div>
+                <div style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }}>
+                  {t("orderPickPackHint")}
+                </div>
+                <div className={styles.packQuickGrid}>
+                  {readyPacks.map((pack) => {
+                    const isLoading = loadingPackSlug === pack.slug;
+                    return (
+                      <button
+                        key={pack.slug}
+                        type="button"
+                        className={styles.packQuickBtn}
+                        disabled={loadingPackSlug !== null}
+                        onClick={() => handleQuickLoadPack(pack)}
+                      >
+                        <span>
+                          <strong style={{ display: "block", color: "var(--ink)" }}>
+                            {isLoading
+                              ? t("packLoadingBtn")
+                              : lang === "bn"
+                              ? pack.titleBn
+                              : pack.titleEn}
+                          </strong>
+                          <span style={{ color: "var(--ink-muted)", fontSize: "0.76rem" }}>
+                            {pack.cardCount} {t("cardsCount")}
+                          </span>
+                        </span>
+                        <span className="mono" style={{ fontWeight: 800, color: "var(--primary)", flexShrink: 0 }}>
+                          ৳{pack.priceBdt}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="field-group">
               <label className="field-label">Need more words? Paste &amp; auto-enrich directly here</label>

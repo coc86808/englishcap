@@ -30,6 +30,7 @@ interface AppContextValue {
   studioCards: ClientFlashcard[];
   setStudioCards: React.Dispatch<React.SetStateAction<ClientFlashcard[]>>;
   addCardsToStudio: (cards: Omit<ClientFlashcard, "id">[]) => void;
+  loadPackIntoStudio: (title: string, cards: Omit<ClientFlashcard, "id">[]) => ClientFlashcard[];
   authModalOpen: boolean;
   openAuthModal: (pending?: PendingAuthAction | null) => void;
   closeAuthModal: () => void;
@@ -161,6 +162,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const loadPackIntoStudio = useCallback(
+    (title: string, cards: Omit<ClientFlashcard, "id">[]) => {
+      const now = Date.now();
+      const hydratedCards: ClientFlashcard[] = cards.map((c, idx) => ({
+        ...c,
+        id: `pack_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      }));
+      setStudioDeckTitle(title);
+      setStudioCards(hydratedCards);
+      return hydratedCards;
+    },
+    []
+  );
+
   const openAuthModal = useCallback((pending: PendingAuthAction | null = null) => {
     setPendingAction(pending);
     setAuthModalOpen(true);
@@ -272,6 +287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         studioCards,
         setStudioCards,
         addCardsToStudio,
+        loadPackIntoStudio,
         authModalOpen,
         openAuthModal,
         closeAuthModal,

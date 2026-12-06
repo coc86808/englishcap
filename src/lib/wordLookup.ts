@@ -433,6 +433,64 @@ export async function lookupWordsBatch(
   return results;
 }
 
+export async function lookupWordsFastBatch(
+  rawWords: string[],
+  maxWords = 250,
+  concurrency = 6
+): Promise<EnrichedWord[]> {
+  const uniqueWords: string[] = [];
+  const seen = new Set<string>();
+  for (const w of rawWords) {
+    const n = normalizeWord(w);
+    if (n && !seen.has(n)) {
+      seen.add(n);
+      uniqueWords.push(n);
+      if (uniqueWords.length >= maxWords) break;
+    }
+  }
+
+  if (uniqueWords.length === 0) return [];
+
+  const now = new Date();
+  const cachedRows = await prisma.wordCache.findMany({
+    where: { word: { in: uniqueWords } },
+  });
+
+  const resolvedMap = new Map<string, EnrichedWord>();
+  for (const cached of cachedRows) {
+    if (cached.isAdminOverride || cached.expiresAt > now) {
+      resolvedMap.set(cached.word, {
+        word: cached.word,
+        phonetic: cached.phonetic,
+        audioUrl: cached.audioUrl,
+        partOfSpeech: cached.partOfSpeech,
+        englishMeaning: cached.englishMeaning,
+        banglaMeaning: cached.banglaMeaning,
+        synonyms: safeParseStringArray(cached.synonymsJson),
+        antonyms: safeParseStringArray(cached.antonymsJson),
+        exampleSentence: cached.exampleSentence,
+        source: cached.isAdminOverride ? "admin-override" : "cache",
+      });
+    }
+  }
+
+  const missing = uniqueWords.filter((w) => !resolvedMap.has(w));
+  if (missing.length > 0) {
+    let nextIdx = 0;
+    const worker = async () => {
+      while (nextIdx < missing.length) {
+        const word = missing[nextIdx++];
+        const enriched = await lookupWordWithCache(word);
+        resolvedMap.set(word, enriched);
+      }
+    };
+    const workers = Array.from({ length: Math.min(concurrency, missing.length) }, () => worker());
+    await Promise.all(workers);
+  }
+
+  return uniqueWords.map((w) => resolvedMap.get(w)!);
+}
+
 export function safeParseStringArray(json: string | null | undefined): string[] {
   if (!json) return [];
   try {
