@@ -139,3 +139,198 @@ export function extractLessonBoardWords(
   }
   return words;
 }
+
+export interface AdmissionOption {
+  letter: string;
+  text: string;
+}
+
+export type AdmissionLinkRole =
+  | "HEADWORD"
+  | "ANSWER"
+  | "SYNONYM"
+  | "ANTONYM"
+  | "RELATED"
+  | "SPELLING"
+  | "SPELLING_OPTION";
+
+export interface AdmissionLinkedWord {
+  word: string;
+  role: AdmissionLinkRole;
+  via?: string;
+}
+
+export interface AdmissionQuestionLinkRecord {
+  id: string;
+  topicSlug: string;
+  topicName: string;
+  questionNumber: number;
+  university: string;
+  unitLabel: string;
+  sessionLabel: string;
+  sourceTag: string;
+  questionText: string;
+  options: AdmissionOption[];
+  correctOption: string;
+  correctText: string;
+  explanation: string;
+  linkCategory: "SYN_ANT" | "SPELLING" | "NONE";
+  targetWord: string;
+  linkedWords: AdmissionLinkedWord[];
+}
+
+export interface AdmissionWordMatch {
+  questionId: string;
+  topicSlug: string;
+  topicName: string;
+  questionNumber: number;
+  university: string;
+  unitLabel: string;
+  sessionLabel: string;
+  sourceTag: string;
+  questionText: string;
+  options: AdmissionOption[];
+  correctOption: string;
+  correctText: string;
+  explanation: string;
+  linkCategory: "SYN_ANT" | "SPELLING";
+  targetWord: string;
+  matchRole: AdmissionLinkRole;
+  viaWord?: string;
+}
+
+export interface EnrichedLessonToken {
+  type: "highlight" | "word" | "text";
+  text: string;
+  normalized?: string;
+  boardMatches?: BoardWordMatch[];
+  admissionSynAntMatches?: AdmissionWordMatch[];
+  admissionSpellingMatches?: AdmissionWordMatch[];
+}
+
+export function parseAdmissionOptions(optionsJson: string): AdmissionOption[] {
+  try {
+    const parsed = JSON.parse(optionsJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((x) => x && typeof x.letter === "string" && typeof x.text === "string")
+      .map((x) => ({
+        letter: String(x.letter).trim(),
+        text: String(x.text).trim(),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function parseAdmissionLinkedWords(linkedWordsJson: string): AdmissionLinkedWord[] {
+  try {
+    const parsed = JSON.parse(linkedWordsJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((x) => x && typeof x.word === "string" && typeof x.role === "string")
+      .map((x) => ({
+        word: String(x.word).trim().toLowerCase(),
+        role: String(x.role).trim() as AdmissionLinkRole,
+        via: typeof x.via === "string" && x.via.trim() ? x.via.trim().toLowerCase() : undefined,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function buildAdmissionWordIndexes(questions: AdmissionQuestionLinkRecord[]): {
+  synAntIndex: Map<string, AdmissionWordMatch[]>;
+  spellingIndex: Map<string, AdmissionWordMatch[]>;
+} {
+  const synAntIndex = new Map<string, AdmissionWordMatch[]>();
+  const spellingIndex = new Map<string, AdmissionWordMatch[]>();
+
+  for (const q of questions) {
+    if (q.linkCategory !== "SYN_ANT" && q.linkCategory !== "SPELLING") {
+      continue;
+    }
+    const targetMap = q.linkCategory === "SPELLING" ? spellingIndex : synAntIndex;
+    for (const lw of q.linkedWords) {
+      const key = normalizeBookWord(lw.word);
+      if (!key) continue;
+      const match: AdmissionWordMatch = {
+        questionId: q.id,
+        topicSlug: q.topicSlug,
+        topicName: q.topicName,
+        questionNumber: q.questionNumber,
+        university: q.university,
+        unitLabel: q.unitLabel,
+        sessionLabel: q.sessionLabel,
+        sourceTag: q.sourceTag,
+        questionText: q.questionText,
+        options: q.options,
+        correctOption: q.correctOption,
+        correctText: q.correctText,
+        explanation: q.explanation,
+        linkCategory: q.linkCategory,
+        targetWord: q.targetWord,
+        matchRole: lw.role,
+        viaWord: lw.via,
+      };
+      const existing = targetMap.get(key) || [];
+      existing.push(match);
+      targetMap.set(key, existing);
+    }
+  }
+
+  return { synAntIndex, spellingIndex };
+}
+
+export function tokenizeLessonEnriched(
+  contentText: string,
+  boardIndex: Map<string, BoardWordMatch[]>,
+  synAntIndex: Map<string, AdmissionWordMatch[]>,
+  spellingIndex: Map<string, AdmissionWordMatch[]>
+): EnrichedLessonToken[] {
+  if (!contentText) return [];
+  const regex = /([A-Za-z]+(?:[-'][A-Za-z]+)*)/g;
+  const tokens: EnrichedLessonToken[] = [];
+  let lastIndex = 0;
+  let m: RegExpExecArray | null;
+
+  while ((m = regex.exec(contentText)) !== null) {
+    if (m.index > lastIndex) {
+      tokens.push({ type: "text", text: contentText.slice(lastIndex, m.index) });
+    }
+    const rawWord = m[0];
+    const norm = normalizeBookWord(rawWord);
+    const boardMatches = boardIndex.get(norm);
+    const admissionSynAntMatches = synAntIndex.get(norm);
+    const admissionSpellingMatches = spellingIndex.get(norm);
+
+    const hasBoard = Boolean(boardMatches && boardMatches.length > 0);
+    const hasSynAnt = Boolean(admissionSynAntMatches && admissionSynAntMatches.length > 0);
+    const hasSpelling = Boolean(admissionSpellingMatches && admissionSpellingMatches.length > 0);
+
+    if (hasBoard || hasSynAnt || hasSpelling) {
+      tokens.push({
+        type: "highlight",
+        text: rawWord,
+        normalized: norm,
+        boardMatches: hasBoard ? boardMatches : undefined,
+        admissionSynAntMatches: hasSynAnt ? admissionSynAntMatches : undefined,
+        admissionSpellingMatches: hasSpelling ? admissionSpellingMatches : undefined,
+      });
+    } else {
+      tokens.push({
+        type: "word",
+        text: rawWord,
+        normalized: norm,
+      });
+    }
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < contentText.length) {
+    tokens.push({ type: "text", text: contentText.slice(lastIndex) });
+  }
+
+  return tokens;
+}
+

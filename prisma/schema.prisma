@@ -165,3 +165,35 @@ model BoardQuestion {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+model AdmissionQuestion {
+  id              String   @id @default(cuid())
+  topicSlug       String
+  topicName       String
+  subTopic        String   @default("")
+  questionNumber  Int
+  university      String
+  unitLabel       String   @default("")
+  sessionLabel    String
+  sourceTag       String
+  passageTitle    String   @default("")
+  passageText     String   @default("")
+  questionText    String
+  optionsJson     String   // JSON array of { letter: "A"|"B"|"C"|"D"|"E", text: string }
+  correctOption   String   // "A"|"B"|"C"|"D"|"E"
+  correctText     String   @default("")
+  explanation     String   @default("")
+  linkCategory    String   @default("NONE") // "SYN_ANT" | "SPELLING" | "NONE"
+  targetWord      String   @default("")
+  linkedWordsJson String   @default("[]")   // JSON array of { word, role, via? }
+  orderIndex      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([topicSlug])
+  @@index([university])
+  @@index([sessionLabel])
+  @@index([linkCategory])
+  @@index([orderIndex])
+}
+

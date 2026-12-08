@@ -70,9 +70,105 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
-  padding: 1px 3px;
+  padding: 1px 4px;
   border-radius: 3px;
   cursor: pointer;
+}
+
+.boardPlusAdmission {
+  border-bottom: 2px dotted var(--adm-vocab);
+}
+
+.admissionSynAntWord {
+  color: var(--adm-vocab);
+  background: var(--adm-vocab-bg);
+  border: 1px solid var(--adm-vocab-border);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.admissionSynAntWord:hover {
+  filter: brightness(0.96);
+}
+
+.admissionSpellingWord {
+  color: var(--adm-spell);
+  background: var(--adm-spell-bg);
+  border: 1px solid var(--adm-spell-border);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.admissionSpellingWord:hover {
+  filter: brightness(0.95);
+}
+
+.multiSpellingWord {
+  color: var(--adm-spell);
+  background: var(--adm-spell-bg);
+  border: 1px solid var(--adm-spell-border);
+  border-bottom: 2px solid var(--danger);
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.legendBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.legendSwatchRed,
+.legendSwatchAmber,
+.legendSwatchBlue {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legendSwatchRed {
+  background: var(--danger);
+}
+
+.legendSwatchAmber {
+  background: var(--adm-vocab);
+}
+
+.legendSwatchBlue {
+  background: var(--adm-spell);
+}
+
+.lessonStatsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .normalWord {
@@ -87,7 +183,7 @@
 .drawerBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(26, 33, 30, 0.25);
+  background: rgba(26, 33, 30, 0.35);
   z-index: 80;
   display: flex;
   justify-content: flex-end;
@@ -95,7 +191,7 @@
 
 .drawer {
   width: 100%;
-  max-width: 440px;
+  max-width: 470px;
   height: 100%;
   background: var(--bg-card);
   border-left: 1px solid var(--border-strong);
@@ -114,6 +210,50 @@
   border-radius: var(--radius-md);
 }
 
+.admCard {
+  padding: 13px;
+  background: var(--bg-ivory);
+  border: 1px solid var(--adm-vocab-border);
+  border-left: 3px solid var(--adm-vocab);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admSpellCard {
+  padding: 13px;
+  background: var(--bg-ivory);
+  border: 1px solid var(--adm-spell-border);
+  border-left: 3px solid var(--adm-spell);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.miniOpts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.miniOpt {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ink-muted);
+}
+
+.miniOptCorrect {
+  background: var(--success-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+  font-weight: 700;
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;
@@ -130,9 +270,12 @@
   }
   .drawer {
     max-width: 100%;
-    height: 75vh;
+    height: 78vh;
     border-left: none;
     border-top: 1px solid var(--border-strong);
     border-radius: 16px 16px 0 0;
+  }
+  .miniOpts {
+    grid-template-columns: 1fr;
   }
 }

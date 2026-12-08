@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/settings";
-import { parseBoardQuestionItems } from "@/lib/bookLinker";
+import {
+  parseAdmissionLinkedWords,
+  parseAdmissionOptions,
+  parseBoardQuestionItems,
+} from "@/lib/bookLinker";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +20,11 @@ export async function GET() {
         bookPublished: false,
         units: [],
         boardQuestions: [],
+        admissionQuestions: [],
       });
     }
 
-    const [units, boardQuestions] = await Promise.all([
+    const [units, boardQuestions, admissionQuestions] = await Promise.all([
       prisma.bookUnit.findMany({
         orderBy: [{ orderIndex: "asc" }, { unitNumber: "asc" }],
         include: {
@@ -28,6 +33,10 @@ export async function GET() {
       }),
       prisma.boardQuestion.findMany({
         orderBy: [{ orderIndex: "asc" }, { year: "desc" }],
+      }),
+      prisma.admissionQuestion.findMany({
+        where: { linkCategory: { in: ["SYN_ANT", "SPELLING"] } },
+        orderBy: [{ orderIndex: "asc" }],
       }),
     ]);
 
@@ -55,6 +64,24 @@ export async function GET() {
         boardLabel: q.boardLabel,
         passageText: q.passageText,
         items: parseBoardQuestionItems(q.itemsJson),
+      })),
+      admissionQuestions: admissionQuestions.map((q) => ({
+        id: q.id,
+        topicSlug: q.topicSlug,
+        topicName: q.topicName,
+        questionNumber: q.questionNumber,
+        university: q.university,
+        unitLabel: q.unitLabel,
+        sessionLabel: q.sessionLabel,
+        sourceTag: q.sourceTag,
+        questionText: q.questionText,
+        options: parseAdmissionOptions(q.optionsJson),
+        correctOption: q.correctOption,
+        correctText: q.correctText,
+        explanation: q.explanation,
+        linkCategory: q.linkCategory as "SYN_ANT" | "SPELLING",
+        targetWord: q.targetWord,
+        linkedWords: parseAdmissionLinkedWords(q.linkedWordsJson),
       })),
     });
   } catch (err) {

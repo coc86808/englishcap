@@ -2,12 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import {
+  AdmissionQuestionLinkRecord,
+  AdmissionWordMatch,
   BoardQuestionRecord,
   BoardWordMatch,
+  buildAdmissionWordIndexes,
   buildBoardWordIndex,
-  tokenizeLessonWithBoardIndex,
+  tokenizeLessonEnriched,
 } from "@/lib/bookLinkerPure";
 import type { EnrichedWord } from "@/lib/wordLookup";
 import { BookPageSkeleton, WordDrawerSkeleton } from "@/components/Skeletons";
@@ -31,18 +35,43 @@ interface BookUnitDto {
   lessons: BookLessonDto[];
 }
 
+function formatAdmissionMatchRole(m: AdmissionWordMatch): string {
+  switch (m.matchRole) {
+    case "HEADWORD":
+      return "Asked Word (Headword)";
+    case "ANSWER":
+      return "Direct Answer Word";
+    case "SYNONYM":
+      return m.targetWord ? `Synonym of '${m.targetWord}'` : "Synonym Match";
+    case "ANTONYM":
+      return m.targetWord ? `Antonym of '${m.targetWord}'` : "Antonym Match";
+    case "RELATED":
+      return m.viaWord ? `Syn/Ant via '${m.viaWord}'` : "Related Syn/Ant";
+    case "SPELLING":
+      return "Exact Spelling Target";
+    case "SPELLING_OPTION":
+      return "Spelling MCQ Word";
+    default:
+      return m.matchRole;
+  }
+}
+
 export default function InteractiveBookPage() {
+  const router = useRouter();
   const { t, addCardsToStudio } = useApp();
   const [loading, setLoading] = useState(true);
   const [bookPublished, setBookPublished] = useState(false);
   const [units, setUnits] = useState<BookUnitDto[]>([]);
   const [boardQuestions, setBoardQuestions] = useState<BoardQuestionRecord[]>([]);
+  const [admissionQuestions, setAdmissionQuestions] = useState<AdmissionQuestionLinkRecord[]>([]);
   const [search, setSearch] = useState("");
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
 
   // Word drawer state
   const [drawerWord, setDrawerWord] = useState<string | null>(null);
-  const [drawerMatches, setDrawerMatches] = useState<BoardWordMatch[]>([]);
+  const [drawerBoardMatches, setDrawerBoardMatches] = useState<BoardWordMatch[]>([]);
+  const [drawerAdmSynAnt, setDrawerAdmSynAnt] = useState<AdmissionWordMatch[]>([]);
+  const [drawerAdmSpelling, setDrawerAdmSpelling] = useState<AdmissionWordMatch[]>([]);
   const [drawerLookup, setDrawerLookup] = useState<EnrichedWord | null>(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [addedToast, setAddedToast] = useState("");
@@ -56,6 +85,7 @@ export default function InteractiveBookPage() {
         const fetchedUnits: BookUnitDto[] = data.units || [];
         setUnits(fetchedUnits);
         setBoardQuestions(data.boardQuestions || []);
+        setAdmissionQuestions(data.admissionQuestions || []);
         const firstLesson = fetchedUnits.flatMap((u) => u.lessons)[0];
         if (firstLesson) setSelectedLessonId(firstLesson.id);
       })
@@ -63,6 +93,10 @@ export default function InteractiveBookPage() {
   }, []);
 
   const boardIndex = useMemo(() => buildBoardWordIndex(boardQuestions), [boardQuestions]);
+  const { synAntIndex, spellingIndex } = useMemo(
+    () => buildAdmissionWordIndexes(admissionQuestions),
+    [admissionQuestions]
+  );
 
   const filteredUnits = useMemo(() => {
     if (!search.trim()) return units;
@@ -90,20 +124,41 @@ export default function InteractiveBookPage() {
 
   const tokens = useMemo(() => {
     if (!activeLesson) return [];
-    return tokenizeLessonWithBoardIndex(activeLesson.contentText, boardIndex);
-  }, [activeLesson, boardIndex]);
+    return tokenizeLessonEnriched(
+      activeLesson.contentText,
+      boardIndex,
+      synAntIndex,
+      spellingIndex
+    );
+  }, [activeLesson, boardIndex, synAntIndex, spellingIndex]);
 
-  const lessonBoardWords = useMemo(() => {
-    const set = new Set<string>();
+  const lessonCounts = useMemo(() => {
+    const boardSet = new Set<string>();
+    const admSynSet = new Set<string>();
+    const admSpellSet = new Set<string>();
     for (const tk of tokens) {
-      if (tk.type === "boardWord" && tk.normalized) set.add(tk.normalized);
+      if (tk.type !== "highlight" || !tk.normalized) continue;
+      if (tk.boardMatches?.length) boardSet.add(tk.normalized);
+      if (tk.admissionSynAntMatches?.length) admSynSet.add(tk.normalized);
+      if (tk.admissionSpellingMatches?.length) admSpellSet.add(tk.normalized);
     }
-    return Array.from(set);
+    return {
+      boardWords: Array.from(boardSet),
+      admSynWordsCount: admSynSet.size,
+      admSpellWordsCount: admSpellSet.size,
+    };
   }, [tokens]);
 
-  async function inspectWord(word: string, matches: BoardWordMatch[] = []) {
+  async function inspectWord(
+    word: string,
+    bMatches: BoardWordMatch[] = [],
+    admSynMatches: AdmissionWordMatch[] = [],
+    admSpellMatches: AdmissionWordMatch[] = []
+  ) {
     setDrawerWord(word);
-    setDrawerMatches(matches);
+    setDrawerBoardMatches(bMatches);
+    setDrawerAdmSynAnt(admSynMatches);
+    setDrawerAdmSpelling(admSpellMatches);
     setDrawerLookup(null);
     setDrawerLoading(true);
     setAddedToast("");
@@ -118,6 +173,29 @@ export default function InteractiveBookPage() {
     }
   }
 
+  function handleHighlightClick(
+    normWord: string,
+    bMatches: BoardWordMatch[] = [],
+    admSynMatches: AdmissionWordMatch[] = [],
+    admSpellMatches: AdmissionWordMatch[] = []
+  ) {
+    const hasBoard = bMatches.length > 0;
+    const hasSynAnt = admSynMatches.length > 0;
+    const hasSpelling = admSpellMatches.length > 0;
+
+    // Pure Spelling word -> jump straight to the exact Admission Spelling MCQ
+    if (hasSpelling && !hasBoard && !hasSynAnt) {
+      const firstSpell = admSpellMatches[0];
+      const href = `/board-questions?tab=admission&topic=spelling&q=${encodeURIComponent(
+        firstSpell.questionId
+      )}&word=${encodeURIComponent(normWord)}&from=book`;
+      router.push(href);
+      return;
+    }
+
+    inspectWord(normWord, bMatches, admSynMatches, admSpellMatches);
+  }
+
   function handleAddSingleWord() {
     if (!drawerLookup) return;
     addCardsToStudio([drawerLookup]);
@@ -125,13 +203,13 @@ export default function InteractiveBookPage() {
   }
 
   async function handleAddAllLessonWords() {
-    if (lessonBoardWords.length === 0) return;
+    if (lessonCounts.boardWords.length === 0) return;
     setAddingAll(true);
     try {
       const res = await fetch("/api/words/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ words: lessonBoardWords }),
+        body: JSON.stringify({ words: lessonCounts.boardWords }),
       });
       const data = await res.json();
       if (res.ok && Array.isArray(data.words)) {
@@ -162,9 +240,24 @@ export default function InteractiveBookPage() {
     <div className="container page-shell">
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ fontSize: "1.65rem" }}>{t("bookTitle")}</h1>
-        <p style={{ color: "var(--ink-muted)", fontSize: "0.92rem" }}>
-          Click any <span className={styles.boardWord}>highlighted red exam word</span> to inspect its Bangla meaning and past HSC Board Questions, or click any word to add it to your flashcards.
+        <p style={{ color: "var(--ink-muted)", fontSize: "0.92rem", marginTop: 4 }}>
+          Click any highlighted exam word to inspect Bangla meaning, past HSC Board Questions, or University Admission Syn/Ant &amp; Spelling MCQs.
         </p>
+
+        <div className={styles.legendBar}>
+          <span className={styles.legendItem}>
+            <span className={styles.legendSwatchRed} />
+            {t("legendHscBoard")}
+          </span>
+          <span className={styles.legendItem}>
+            <span className={styles.legendSwatchAmber} />
+            {t("legendAdmSynAnt")}
+          </span>
+          <span className={styles.legendItem}>
+            <span className={styles.legendSwatchBlue} />
+            {t("legendAdmSpelling")}
+          </span>
+        </div>
       </div>
 
       {addedToast && (
@@ -211,7 +304,7 @@ export default function InteractiveBookPage() {
           <article className={`paper-card ${styles.readerCard}`}>
             {activeLesson ? (
               <>
-                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
                   <div>
                     <span className="badge badge-green">Lesson {activeLesson.lessonNumber}</span>
                     <h2 style={{ fontSize: "1.4rem", marginTop: 6 }}>{activeLesson.titleEn}</h2>
@@ -220,6 +313,23 @@ export default function InteractiveBookPage() {
                         {activeLesson.titleBn}
                       </div>
                     )}
+                    <div className={styles.lessonStatsRow}>
+                      {lessonCounts.boardWords.length > 0 && (
+                        <span className="badge badge-danger">
+                          HSC Board ({lessonCounts.boardWords.length})
+                        </span>
+                      )}
+                      {lessonCounts.admSynWordsCount > 0 && (
+                        <span className="badge badge-amber">
+                          Admission Syn/Ant ({lessonCounts.admSynWordsCount})
+                        </span>
+                      )}
+                      {lessonCounts.admSpellWordsCount > 0 && (
+                        <span className="badge badge-blue">
+                          Admission Spelling ({lessonCounts.admSpellWordsCount})
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     <Link
@@ -228,7 +338,7 @@ export default function InteractiveBookPage() {
                     >
                       {t("practiceLessonMcq")}
                     </Link>
-                    {lessonBoardWords.length > 0 && (
+                    {lessonCounts.boardWords.length > 0 && (
                       <button
                         type="button"
                         className="btn btn-accent btn-sm"
@@ -237,7 +347,7 @@ export default function InteractiveBookPage() {
                       >
                         {addingAll
                           ? "Adding..."
-                          : `${t("addAllBoardWords")} (${lessonBoardWords.length})`}
+                          : `${t("addAllBoardWords")} (${lessonCounts.boardWords.length})`}
                       </button>
                     )}
                   </div>
@@ -245,12 +355,60 @@ export default function InteractiveBookPage() {
 
                 <div className={styles.passageBody}>
                   {tokens.map((tok, i) => {
-                    if (tok.type === "boardWord") {
+                    if (tok.type === "highlight") {
+                      const bMatches = tok.boardMatches || [];
+                      const sMatches = tok.admissionSynAntMatches || [];
+                      const spMatches = tok.admissionSpellingMatches || [];
+                      const hasBoard = bMatches.length > 0;
+                      const hasSyn = sMatches.length > 0;
+                      const hasSpell = spMatches.length > 0;
+
+                      let className = styles.admissionSynAntWord;
+                      if (hasSpell && (hasBoard || hasSyn)) {
+                        className = styles.multiSpellingWord;
+                      } else if (hasSpell) {
+                        className = styles.admissionSpellingWord;
+                      } else if (hasBoard) {
+                        className = hasSyn
+                          ? `${styles.boardWord} ${styles.boardPlusAdmission}`
+                          : styles.boardWord;
+                      }
+
+                      const tooltipParts: string[] = [];
+                      if (hasBoard) tooltipParts.push(`HSC Board (${bMatches.map((m) => m.boardLabel).slice(0, 2).join(", ")})`);
+                      if (hasSyn) tooltipParts.push(`Admission Syn/Ant (${sMatches.map((m) => m.sourceTag).slice(0, 2).join(", ")})`);
+                      if (hasSpell) {
+                        tooltipParts.push(
+                          `Admission Spelling (${spMatches.map((m) => m.sourceTag).join(", ")}) — Click to jump →`
+                        );
+                      }
+
                       return (
                         <span
                           key={i}
-                          className={styles.boardWord}
-                          onClick={() => inspectWord(tok.normalized || tok.text, tok.matches || [])}
+                          role="button"
+                          tabIndex={0}
+                          className={className}
+                          title={tooltipParts.join(" · ")}
+                          onClick={() =>
+                            handleHighlightClick(
+                              tok.normalized || tok.text,
+                              bMatches,
+                              sMatches,
+                              spMatches
+                            )
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              handleHighlightClick(
+                                tok.normalized || tok.text,
+                                bMatches,
+                                sMatches,
+                                spMatches
+                              );
+                            }
+                          }}
                         >
                           {tok.text}
                         </span>
@@ -261,7 +419,7 @@ export default function InteractiveBookPage() {
                         <span
                           key={i}
                           className={styles.normalWord}
-                          onClick={() => inspectWord(tok.normalized || tok.text, [])}
+                          onClick={() => inspectWord(tok.normalized || tok.text)}
                         >
                           {tok.text}
                         </span>
@@ -336,12 +494,57 @@ export default function InteractiveBookPage() {
               </div>
             ) : null}
 
-            {drawerMatches.length > 0 && (
-              <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
-                <h4 style={{ fontSize: "0.95rem", color: "var(--danger)" }}>
-                  Matching HSC Board Questions ({drawerMatches.length})
+            {/* Matching Admission Spelling Section */}
+            {drawerAdmSpelling.length > 0 && (
+              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 10 }}>
+                <h4 style={{ fontSize: "0.95rem", color: "var(--adm-spell)" }}>
+                  {t("drawerAdmSpellingTitle")} ({drawerAdmSpelling.length})
                 </h4>
-                {drawerMatches.map((m, idx) => (
+                {drawerAdmSpelling.map((m, idx) => (
+                  <div key={`${m.questionId}-${idx}`} className={styles.admSpellCard}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                      <span className="badge badge-blue">{m.sourceTag}</span>
+                      <span className="badge">{formatAdmissionMatchRole(m)}</span>
+                    </div>
+                    <p style={{ fontSize: "0.88rem", fontWeight: 600 }}>{m.questionText}</p>
+                    <div className={styles.miniOpts}>
+                      {m.options.map((opt) => (
+                        <div
+                          key={opt.letter}
+                          className={`${styles.miniOpt} ${
+                            opt.letter === m.correctOption ? styles.miniOptCorrect : ""
+                          }`}
+                        >
+                          ({opt.letter}) {opt.text}
+                        </div>
+                      ))}
+                    </div>
+                    {m.explanation && (
+                      <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)", lineHeight: 1.5 }}>
+                        {m.explanation}
+                      </p>
+                    )}
+                    <Link
+                      href={`/board-questions?tab=admission&topic=spelling&q=${encodeURIComponent(
+                        m.questionId
+                      )}&word=${encodeURIComponent(drawerWord)}&from=book`}
+                      className="btn btn-primary btn-sm"
+                      style={{ alignSelf: "flex-start" }}
+                    >
+                      {t("jumpToSpellingQuestion")}
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Matching HSC Board Questions */}
+            {drawerBoardMatches.length > 0 && (
+              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 10 }}>
+                <h4 style={{ fontSize: "0.95rem", color: "var(--danger)" }}>
+                  Matching HSC Board Questions ({drawerBoardMatches.length})
+                </h4>
+                {drawerBoardMatches.map((m, idx) => (
                   <div key={idx} className={styles.bqCard}>
                     <div style={{ display: "flex", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
                       <span className="badge badge-danger">{m.boardLabel}</span>
@@ -357,9 +560,56 @@ export default function InteractiveBookPage() {
                 ))}
               </div>
             )}
+
+            {/* Matching University Admission Syn/Ant Questions */}
+            {drawerAdmSynAnt.length > 0 && (
+              <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 10 }}>
+                <h4 style={{ fontSize: "0.95rem", color: "var(--adm-vocab)" }}>
+                  {t("drawerAdmSynAntTitle")} ({drawerAdmSynAnt.length})
+                </h4>
+                {drawerAdmSynAnt.map((m, idx) => (
+                  <div key={`${m.questionId}-${idx}`} className={styles.admCard}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                      <span className="badge badge-amber">{m.sourceTag}</span>
+                      <span className="badge">{formatAdmissionMatchRole(m)}</span>
+                    </div>
+                    <p style={{ fontSize: "0.88rem", fontWeight: 600, lineHeight: 1.5 }}>
+                      {m.questionText}
+                    </p>
+                    <div className={styles.miniOpts}>
+                      {m.options.map((opt) => (
+                        <div
+                          key={opt.letter}
+                          className={`${styles.miniOpt} ${
+                            opt.letter === m.correctOption ? styles.miniOptCorrect : ""
+                          }`}
+                        >
+                          ({opt.letter}) {opt.text}
+                        </div>
+                      ))}
+                    </div>
+                    {m.explanation && (
+                      <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)", lineHeight: 1.5 }}>
+                        {m.explanation}
+                      </p>
+                    )}
+                    <Link
+                      href={`/board-questions?tab=admission&topic=vocabulary&q=${encodeURIComponent(
+                        m.questionId
+                      )}&word=${encodeURIComponent(drawerWord)}&from=book`}
+                      className="btn btn-secondary btn-sm"
+                      style={{ alignSelf: "flex-start" }}
+                    >
+                      {t("openInQuestionBank")}
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
     </div>
   );
 }
+

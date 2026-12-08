@@ -23,6 +23,12 @@
   --danger-bg: #FFEBEE;
   --danger-border: #F2C4C4;
   --danger-hover: #FAD7D7;
+  --adm-vocab: #9A5B00;
+  --adm-vocab-bg: #FEF4D6;
+  --adm-vocab-border: #E8C76A;
+  --adm-spell: #1D4ED8;
+  --adm-spell-bg: #E0EEFF;
+  --adm-spell-border: #93C5FD;
   --input-bg: #FFFFFF;
   --header-bg: rgba(250, 248, 243, 0.94);
   --sticky-bar-bg: rgba(255, 255, 255, 0.96);
@@ -67,6 +73,12 @@ html[data-theme="dark"] {
   --danger-bg: #2D1619;
   --danger-border: #5C282E;
   --danger-hover: #3B1D21;
+  --adm-vocab: #F5C056;
+  --adm-vocab-bg: #2D2411;
+  --adm-vocab-border: #614B1C;
+  --adm-spell: #60A5FA;
+  --adm-spell-bg: #13253D;
+  --adm-spell-border: #284C7A;
   --input-bg: #111915;
   --header-bg: rgba(15, 21, 18, 0.92);
   --sticky-bar-bg: rgba(22, 31, 27, 0.95);
@@ -289,6 +301,18 @@ select {
   background: var(--danger-bg);
   border-color: var(--danger-border);
   color: var(--danger);
+}
+
+.badge-amber {
+  background: var(--adm-vocab-bg);
+  border-color: var(--adm-vocab-border);
+  color: var(--adm-vocab);
+}
+
+.badge-blue {
+  background: var(--adm-spell-bg);
+  border-color: var(--adm-spell-border);
+  color: var(--adm-spell);
 }
 
 /* Alerts */

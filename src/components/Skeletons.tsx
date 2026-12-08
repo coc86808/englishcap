@@ -174,6 +174,32 @@ export function BoardQuestionsSkeleton() {
   );
 }
 
+export function AdmissionListSkeleton() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }} data-skeleton="admission-list" aria-busy="true">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="paper-card skeleton-card-shimmer" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Block width={54} height={22} pill />
+              <Block width={118} height={22} pill />
+              <Block width={145} height={22} pill />
+            </div>
+            <Block width={98} height={22} pill />
+          </div>
+          <Block width="86%" height={18} />
+          <div className={styles.studyTwoCol}>
+            <Block width="100%" height={40} style={{ borderRadius: 10 }} />
+            <Block width="100%" height={40} style={{ borderRadius: 10 }} />
+            <Block width="100%" height={40} style={{ borderRadius: 10 }} />
+            <Block width="100%" height={40} style={{ borderRadius: 10 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function StudySetupSkeleton() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }} aria-busy="true">
