@@ -489,7 +489,7 @@ export default function InteractiveBookPage() {
                     {drawerLookup.synonyms.map((syn, idx) => {
                       const tags = connectedTermsMap.get(normalizeBookWord(syn));
                       return (
-                        <React.Fragment key={`${syn}-${idx}`}>
+                        <span key={`${syn}-${idx}`} style={{ display: "inline-flex", alignItems: "center" }}>
                           {tags ? (
                             <mark
                               className="mark-exam-blue"
@@ -501,7 +501,7 @@ export default function InteractiveBookPage() {
                             <span>{syn}</span>
                           )}
                           {idx < drawerLookup.synonyms.length - 1 ? "," : ""}
-                        </React.Fragment>
+                        </span>
                       );
                     })}
                   </div>
@@ -512,7 +512,7 @@ export default function InteractiveBookPage() {
                     {drawerLookup.antonyms.map((ant, idx) => {
                       const tags = connectedTermsMap.get(normalizeBookWord(ant));
                       return (
-                        <React.Fragment key={`${ant}-${idx}`}>
+                        <span key={`${ant}-${idx}`} style={{ display: "inline-flex", alignItems: "center" }}>
                           {tags ? (
                             <mark
                               className="mark-exam-blue"
@@ -524,7 +524,7 @@ export default function InteractiveBookPage() {
                             <span>{ant}</span>
                           )}
                           {idx < drawerLookup.antonyms.length - 1 ? "," : ""}
-                        </React.Fragment>
+                        </span>
                       );
                     })}
                   </div>

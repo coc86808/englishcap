@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import {
@@ -177,7 +178,7 @@ export function ExamQuestionModal({
 
   if (!word || !bundle) return null;
 
-  return (
+  const modalContent = (
     <div className={styles.modalBackdrop} onClick={onClose}>
       <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
@@ -205,7 +206,7 @@ export function ExamQuestionModal({
                 {synonyms.map((s, i) => {
                   const tags = connectedMap.get(normalizeBookWord(s));
                   return (
-                    <React.Fragment key={`${s}-${i}`}>
+                    <span key={`${s}-${i}`} style={{ display: "inline-flex", alignItems: "center" }}>
                       {tags ? (
                         <mark
                           className="mark-exam-blue"
@@ -217,7 +218,7 @@ export function ExamQuestionModal({
                         <span>{s}</span>
                       )}
                       {i < synonyms.length - 1 ? "," : ""}
-                    </React.Fragment>
+                    </span>
                   );
                 })}
               </div>
@@ -228,7 +229,7 @@ export function ExamQuestionModal({
                 {antonyms.map((a, i) => {
                   const tags = connectedMap.get(normalizeBookWord(a));
                   return (
-                    <React.Fragment key={`${a}-${i}`}>
+                    <span key={`${a}-${i}`} style={{ display: "inline-flex", alignItems: "center" }}>
                       {tags ? (
                         <mark
                           className="mark-exam-blue"
@@ -240,7 +241,7 @@ export function ExamQuestionModal({
                         <span>{a}</span>
                       )}
                       {i < antonyms.length - 1 ? "," : ""}
-                    </React.Fragment>
+                    </span>
                   );
                 })}
               </div>
@@ -394,4 +395,8 @@ export function ExamQuestionModal({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }

@@ -333,10 +333,14 @@ function BoardQuestionsContent() {
   }, [focusQuestion]);
 
   useEffect(() => {
-    if (highlightEntryId && highlightRowRef.current) {
-      highlightRowRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (activeTab !== "charts" || loading || chartLoading || !highlightEntryId) {
+      return;
     }
-  }, [highlightEntryId, chartEntries]);
+    const timer = setTimeout(() => {
+      highlightRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [highlightEntryId, chartEntries, loading, chartLoading, activeTab]);
 
   const boards = useMemo(() => {
     const s = new Set(hscQuestions.map((q) => q.boardCode));
@@ -378,7 +382,9 @@ function BoardQuestionsContent() {
     setChartSearch("");
     setChartHighlight(target.hint);
     setActiveTab("charts");
-    topListRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!target.hint) {
+      topListRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }
 
   function openAdmissionForChartRow(entry: MasterChartEntryDto) {

@@ -51,8 +51,9 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 21, 18, 0.52);
-  z-index: 95;
+  background: rgba(10, 15, 12, 0.68);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -86,7 +87,8 @@
 .synAntWrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  column-gap: 6px;
+  row-gap: 4px;
   align-items: center;
   font-size: 0.86rem;
 }
