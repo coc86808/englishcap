@@ -315,6 +315,23 @@ select {
   color: var(--adm-spell);
 }
 
+.mark-exam-blue {
+  background: #2563EB;
+  color: #FFFFFF;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.mark-exam-amber {
+  background: var(--adm-vocab-bg);
+  color: var(--adm-vocab);
+  border: 1px solid var(--adm-vocab-border);
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
 /* Alerts */
 .alert {
   padding: 12px 15px;

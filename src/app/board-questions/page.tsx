@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { AdmissionOption, BoardQuestionRecord } from "@/lib/bookLinkerPure";
-import { AdmissionListSkeleton, BoardQuestionsSkeleton } from "@/components/Skeletons";
+import { extractPrepositionChartHint } from "@/lib/connectionHighlight";
+import {
+  AdmissionListSkeleton,
+  BoardQuestionsSkeleton,
+  MasterChartSkeleton,
+} from "@/components/Skeletons";
 import styles from "./page.module.css";
 
 interface AdmissionQuestionDto {
@@ -44,6 +49,33 @@ interface AdmissionFacets {
   sessions: Array<{ label: string; count: number }>;
 }
 
+type ChartType = "SYN_ANT" | "SPELLING" | "PREPOSITION";
+
+interface MasterChartEntryDto {
+  id: string;
+  chartType: ChartType;
+  part: "A" | "B";
+  rowNumber: number;
+  word: string;
+  normalizedKey: string;
+  synonymsText: string;
+  antonymsText: string;
+  tipOrUsage: string;
+  banglaMeaning: string;
+  synBadges: string[];
+  antBadges: string[];
+  examBadges: string[];
+}
+
+interface ChartCountsDto {
+  SYN_ANT_A: number;
+  SYN_ANT_B: number;
+  SPELLING_A: number;
+  SPELLING_B: number;
+  PREPOSITION_A: number;
+  total: number;
+}
+
 const SHORT_TOPIC_LABELS: Record<string, string> = {
   vocabulary: "Vocabulary (Syn/Ant)",
   prepositions: "Prepositions",
@@ -61,20 +93,49 @@ const SHORT_TOPIC_LABELS: Record<string, string> = {
   "literature-translation": "Literature & Translation",
 };
 
+function parseChartParam(raw: string | null): ChartType {
+  const s = (raw || "").toLowerCase();
+  if (s === "spelling") return "SPELLING";
+  if (s === "preposition" || s === "prepositions") return "PREPOSITION";
+  return "SYN_ANT";
+}
+
+function getChartForQuestion(q: AdmissionQuestionDto): { chart: ChartType; hint: string } | null {
+  if (q.topicSlug === "vocabulary") {
+    return { chart: "SYN_ANT", hint: q.targetWord || q.correctText };
+  }
+  if (q.topicSlug === "spelling") {
+    return { chart: "SPELLING", hint: q.targetWord || q.correctText };
+  }
+  if (q.topicSlug === "prepositions") {
+    return {
+      chart: "PREPOSITION",
+      hint: extractPrepositionChartHint(q.questionText, q.explanation),
+    };
+  }
+  return null;
+}
+
 function BoardQuestionsContent() {
   const { t, addCardsToStudio } = useApp();
   const searchParams = useSearchParams();
 
-  const initialTab =
-    searchParams.get("tab") === "admission" || Boolean(searchParams.get("q"))
-      ? "admission"
-      : "hsc";
+  const paramTab = searchParams.get("tab");
+  const initialTab: "hsc" | "admission" | "charts" =
+    paramTab === "charts"
+      ? "charts"
+      : paramTab === "admission" || Boolean(searchParams.get("q"))
+        ? "admission"
+        : "hsc";
+
   const initialTopic = searchParams.get("topic") || "ALL";
   const initialFocusId = searchParams.get("q") || "";
   const initialWord = searchParams.get("word") || "";
   const initialFrom = searchParams.get("from") || "";
+  const initialChartType = parseChartParam(searchParams.get("chart"));
+  const initialChartHighlight = searchParams.get("highlight") || "";
 
-  const [activeTab, setActiveTab] = useState<"hsc" | "admission">(initialTab);
+  const [activeTab, setActiveTab] = useState<"hsc" | "admission" | "charts">(initialTab);
   const [loading, setLoading] = useState(true);
   const [bookPublished, setBookPublished] = useState(false);
 
@@ -108,6 +169,24 @@ function BoardQuestionsContent() {
   const [focusQuestion, setFocusQuestion] = useState<AdmissionQuestionDto | null>(null);
   const [relatedMatches, setRelatedMatches] = useState<RelatedMatchDto[]>([]);
 
+  // Master Charts State
+  const [chartType, setChartType] = useState<ChartType>(initialChartType);
+  const [chartPart, setChartPart] = useState<"ALL" | "A" | "B">("ALL");
+  const [chartSearchInput, setChartSearchInput] = useState("");
+  const [chartSearch, setChartSearch] = useState("");
+  const [chartHighlight, setChartHighlight] = useState(initialChartHighlight);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [chartEntries, setChartEntries] = useState<MasterChartEntryDto[]>([]);
+  const [chartCounts, setChartCounts] = useState<ChartCountsDto>({
+    SYN_ANT_A: 203,
+    SYN_ANT_B: 141,
+    SPELLING_A: 40,
+    SPELLING_B: 30,
+    PREPOSITION_A: 38,
+    total: 452,
+  });
+  const [highlightEntryId, setHighlightEntryId] = useState<string | null>(null);
+
   // Interactive Quiz / Study Mode state
   const [studyMode, setStudyMode] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState<
@@ -117,26 +196,37 @@ function BoardQuestionsContent() {
 
   const spotlightRef = useRef<HTMLDivElement | null>(null);
   const topListRef = useRef<HTMLDivElement | null>(null);
+  const highlightRowRef = useRef<HTMLTableRowElement | null>(null);
 
-  // Keep URL param changes synced if user navigates while already on /board-questions
+  // Sync URL parameters when user jumps via Link
   useEffect(() => {
-    const paramTab = searchParams.get("tab");
-    const paramQ = searchParams.get("q") || "";
-    const paramTopic = searchParams.get("topic") || "ALL";
-    const paramWord = searchParams.get("word") || "";
-    const paramFrom = searchParams.get("from") || "";
-    if (paramTab === "admission" || paramQ) {
+    const pTab = searchParams.get("tab");
+    const pQ = searchParams.get("q") || "";
+    const pTopic = searchParams.get("topic");
+    const pWord = searchParams.get("word") || "";
+    const pFrom = searchParams.get("from") || "";
+    const pChart = searchParams.get("chart");
+    const pHighlight = searchParams.get("highlight") || "";
+
+    if (pTab === "charts") {
+      setActiveTab("charts");
+      if (pChart) setChartType(parseChartParam(pChart));
+      setChartPart("ALL");
+      setChartHighlight(pHighlight);
+      setFromSource(pFrom);
+    } else if (pTab === "admission" || pQ) {
       setActiveTab("admission");
-    } else if (paramTab === "hsc") {
+    } else if (pTab === "hsc") {
       setActiveTab("hsc");
     }
-    if (paramQ) {
-      setFocusId(paramQ);
-      setFocusWord(paramWord);
-      setFromSource(paramFrom);
+
+    if (pQ) {
+      setFocusId(pQ);
+      setFocusWord(pWord);
+      setFromSource(pFrom);
     }
-    if (searchParams.get("topic")) {
-      setAdmTopic(paramTopic);
+    if (pTopic) {
+      setAdmTopic(pTopic);
       setAdmPage(1);
     }
   }, [searchParams]);
@@ -152,7 +242,7 @@ function BoardQuestionsContent() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Debounce search input
+  // Debounce Admission search input
   useEffect(() => {
     const timer = setTimeout(() => {
       setAdmSearch(admSearchInput.trim());
@@ -161,7 +251,15 @@ function BoardQuestionsContent() {
     return () => clearTimeout(timer);
   }, [admSearchInput]);
 
-  // Fetch Admission MCQs when on Admission tab
+  // Debounce Chart search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setChartSearch(chartSearchInput.trim());
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [chartSearchInput]);
+
+  // Fetch Admission MCQs
   const fetchAdmission = useCallback(async () => {
     setAdmLoading(true);
     try {
@@ -198,12 +296,47 @@ function BoardQuestionsContent() {
     }
   }, [activeTab, fetchAdmission]);
 
-  // Auto-scroll spotlight into view when jumped from HSC Book
+  // Fetch Master Charts
+  const fetchCharts = useCallback(async () => {
+    setChartLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("chart", chartType);
+      if (chartPart !== "ALL") params.set("part", chartPart);
+      if (chartSearch) params.set("q", chartSearch);
+      if (chartHighlight) params.set("highlight", chartHighlight);
+
+      const res = await fetch(`/api/master-charts?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setChartEntries(data.entries || []);
+        if (data.counts) setChartCounts(data.counts);
+        setHighlightEntryId(data.highlightEntryId || null);
+      }
+    } finally {
+      setChartLoading(false);
+    }
+  }, [chartType, chartPart, chartSearch, chartHighlight]);
+
+  useEffect(() => {
+    if (activeTab === "charts") {
+      fetchCharts();
+    }
+  }, [activeTab, fetchCharts]);
+
   useEffect(() => {
     if (focusQuestion && spotlightRef.current) {
       spotlightRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [focusQuestion]);
+
+  useEffect(() => {
+    if (highlightEntryId && highlightRowRef.current) {
+      highlightRowRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightEntryId, chartEntries]);
 
   const boards = useMemo(() => {
     const s = new Set(hscQuestions.map((q) => q.boardCode));
@@ -236,6 +369,37 @@ function BoardQuestionsContent() {
     };
   }, [selectedAnswers]);
 
+  function openChartFromQuestion(q: AdmissionQuestionDto) {
+    const target = getChartForQuestion(q);
+    if (!target) return;
+    setChartType(target.chart);
+    setChartPart("ALL");
+    setChartSearchInput("");
+    setChartSearch("");
+    setChartHighlight(target.hint);
+    setActiveTab("charts");
+    topListRef.current?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function openAdmissionForChartRow(entry: MasterChartEntryDto) {
+    const targetTopic =
+      entry.chartType === "SPELLING"
+        ? "spelling"
+        : entry.chartType === "PREPOSITION"
+          ? "prepositions"
+          : "vocabulary";
+    setAdmTopic(targetTopic);
+    setAdmUniversity("ALL");
+    setAdmSession("ALL");
+    setAdmSearchInput(entry.word);
+    setAdmSearch(entry.word);
+    setAdmPage(1);
+    setFocusId("");
+    setFocusQuestion(null);
+    setActiveTab("admission");
+    topListRef.current?.scrollIntoView({ behavior: "smooth" });
+  }
+
   async function addQuestionWords(q: BoardQuestionRecord) {
     setAddingBoardId(q.id);
     setToast("");
@@ -256,10 +420,10 @@ function BoardQuestionsContent() {
     }
   }
 
-  async function addAdmissionWordToStudio(word: string, questionId: string) {
+  async function addAdmissionWordToStudio(word: string, keyId: string) {
     const clean = word.trim();
     if (!clean) return;
-    setAddingWordKey(questionId);
+    setAddingWordKey(keyId);
     setToast("");
     try {
       const res = await fetch(`/api/words/lookup?word=${encodeURIComponent(clean)}`);
@@ -302,7 +466,7 @@ function BoardQuestionsContent() {
     <div className="container page-shell" ref={topListRef}>
       <h1 style={{ fontSize: "1.65rem", marginBottom: 14 }}>{t("boardQTitle")}</h1>
 
-      {/* Mode Switcher Tabs */}
+      {/* Mode Switcher Tabs (HSC Board | Admission MCQs | Master Charts) */}
       <div className={styles.modeTabs} role="tablist" aria-label="Question bank mode">
         <button
           type="button"
@@ -323,6 +487,16 @@ function BoardQuestionsContent() {
         >
           <span>{t("tabAdmissionMcq")}</span>
           <span className="badge badge-green">{totalAdmissionAllTopics}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "charts"}
+          className={`${styles.modeTabBtn} ${activeTab === "charts" ? styles.modeTabActive : ""}`}
+          onClick={() => setActiveTab("charts")}
+        >
+          <span>{t("tabMasterCharts")}</span>
+          <span className="badge badge-amber">{chartCounts.total || 452}</span>
         </button>
       </div>
 
@@ -391,6 +565,319 @@ function BoardQuestionsContent() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </>
+      ) : activeTab === "charts" ? (
+        <>
+          {/* Master Charts Sub-tabs */}
+          <div className={styles.chartSubTabs}>
+            <button
+              type="button"
+              className={`${styles.topicPill} ${chartType === "SYN_ANT" ? styles.topicPillActive : ""}`}
+              onClick={() => {
+                setChartType("SYN_ANT");
+                setChartPart("ALL");
+                setChartHighlight("");
+              }}
+            >
+              {t("chartSynAnt")} ({chartCounts.SYN_ANT_A + chartCounts.SYN_ANT_B})
+            </button>
+            <button
+              type="button"
+              className={`${styles.topicPill} ${chartType === "SPELLING" ? styles.topicPillActive : ""}`}
+              onClick={() => {
+                setChartType("SPELLING");
+                setChartPart("ALL");
+                setChartHighlight("");
+              }}
+            >
+              {t("chartSpelling")} ({chartCounts.SPELLING_A + chartCounts.SPELLING_B})
+            </button>
+            <button
+              type="button"
+              className={`${styles.topicPill} ${chartType === "PREPOSITION" ? styles.topicPillActive : ""}`}
+              onClick={() => {
+                setChartType("PREPOSITION");
+                setChartPart("ALL");
+                setChartHighlight("");
+              }}
+            >
+              {t("chartPrepositions")} ({chartCounts.PREPOSITION_A})
+            </button>
+          </div>
+
+          {/* Search & Part Filters */}
+          <div className={styles.controlsRow}>
+            <input
+              className="input"
+              style={{ flex: "1 1 260px", maxWidth: 420 }}
+              value={chartSearchInput}
+              onChange={(e) => setChartSearchInput(e.target.value)}
+              placeholder={t("chartSearchPlaceholder")}
+            />
+            {chartType !== "PREPOSITION" && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className={`${styles.topicPill} ${chartPart === "ALL" ? styles.topicPillActive : ""}`}
+                  onClick={() => setChartPart("ALL")}
+                >
+                  {t("chartPartAll")}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.topicPill} ${chartPart === "A" ? styles.topicPillActive : ""}`}
+                  onClick={() => setChartPart("A")}
+                >
+                  {t("chartPartA")} (
+                  {chartType === "SYN_ANT" ? chartCounts.SYN_ANT_A : chartCounts.SPELLING_A})
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.topicPill} ${chartPart === "B" ? styles.topicPillActive : ""}`}
+                  onClick={() => setChartPart("B")}
+                >
+                  {t("chartPartB")} (
+                  {chartType === "SYN_ANT" ? chartCounts.SYN_ANT_B : chartCounts.SPELLING_B})
+                </button>
+              </div>
+            )}
+            {fromSource === "book" && (
+              <Link href="/book" className="btn btn-secondary btn-sm">
+                {t("backToHscBook")}
+              </Link>
+            )}
+          </div>
+
+          {chartHighlight && (
+            <div className={styles.chartHighlightBanner}>
+              <span>
+                Showing Master Chart spotlight for: <strong className="mono">{chartHighlight}</strong>
+                {!highlightEntryId && !chartLoading ? " (exact row filtered out or closest section shown)" : ""}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setChartHighlight("");
+                  setHighlightEntryId(null);
+                }}
+              >
+                ✕ Clear highlight
+              </button>
+            </div>
+          )}
+
+          {chartLoading ? (
+            <MasterChartSkeleton />
+          ) : chartEntries.length === 0 ? (
+            <div className="paper-card-dashed" style={{ padding: 32, textAlign: "center", color: "var(--ink-muted)" }}>
+              No master chart entries match your search.
+            </div>
+          ) : (
+            <div className="paper-card" style={{ overflow: "hidden" }}>
+              <div className="table-wrap">
+                <table className="editorial-table">
+                  {chartType === "SYN_ANT" ? (
+                    <>
+                      <thead>
+                        <tr>
+                          <th style={{ width: 64 }}>#</th>
+                          <th>Word</th>
+                          <th>Synonyms</th>
+                          <th>Antonyms</th>
+                          <th>বাংলা অর্থ</th>
+                          <th>Exam / Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {chartEntries.map((entry) => {
+                          const isHi = entry.id === highlightEntryId;
+                          return (
+                            <tr
+                              key={entry.id}
+                              ref={isHi ? highlightRowRef : undefined}
+                              className={isHi ? styles.chartRowHighlight : undefined}
+                            >
+                              <td className="mono" style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
+                                {entry.part}-{entry.rowNumber}
+                              </td>
+                              <td>
+                                <strong style={{ color: "var(--primary)", fontSize: "0.96rem" }}>
+                                  {entry.word}
+                                </strong>
+                              </td>
+                              <td>
+                                {entry.synonymsText || "—"}
+                                {entry.synBadges.length > 0 && (
+                                  <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                    {entry.synBadges.map((b) => (
+                                      <button
+                                        key={b}
+                                        type="button"
+                                        className={styles.chartBadgeBtn}
+                                        onClick={() => openAdmissionForChartRow(entry)}
+                                        title="View matching Admission MCQ"
+                                      >
+                                        Syn: {b}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                {entry.antonymsText || "—"}
+                                {entry.antBadges.length > 0 && (
+                                  <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                    {entry.antBadges.map((b) => (
+                                      <button
+                                        key={b}
+                                        type="button"
+                                        className={styles.chartBadgeBtn}
+                                        onClick={() => openAdmissionForChartRow(entry)}
+                                        title="View matching Admission MCQ"
+                                      >
+                                        Ant: {b}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="bn-text">{entry.banglaMeaning || "—"}</td>
+                              <td>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+                                  {entry.examBadges.length > 0 && (
+                                    <button
+                                      type="button"
+                                      className={styles.chartBadgeBtn}
+                                      onClick={() => openAdmissionForChartRow(entry)}
+                                    >
+                                      {entry.examBadges[0]} →
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    disabled={addingWordKey === `ch-${entry.id}`}
+                                    onClick={() => addAdmissionWordToStudio(entry.word, `ch-${entry.id}`)}
+                                  >
+                                    {addingWordKey === `ch-${entry.id}` ? "..." : "+ Add"}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </>
+                  ) : chartType === "SPELLING" ? (
+                    <>
+                      <thead>
+                        <tr>
+                          <th style={{ width: 64 }}>#</th>
+                          <th>Correct Spelling</th>
+                          <th>Spelling Tip / Tricky Spot</th>
+                          <th>বাংলা অর্থ</th>
+                          <th>University / Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {chartEntries.map((entry) => {
+                          const isHi = entry.id === highlightEntryId;
+                          return (
+                            <tr
+                              key={entry.id}
+                              ref={isHi ? highlightRowRef : undefined}
+                              className={isHi ? styles.chartRowHighlight : undefined}
+                            >
+                              <td className="mono" style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
+                                {entry.part}-{entry.rowNumber}
+                              </td>
+                              <td>
+                                <strong style={{ color: "var(--adm-spell)", fontSize: "0.96rem" }}>
+                                  {entry.word}
+                                </strong>
+                              </td>
+                              <td>{entry.tipOrUsage || "—"}</td>
+                              <td className="bn-text">{entry.banglaMeaning || "—"}</td>
+                              <td>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+                                  {entry.examBadges.map((b) => (
+                                    <button
+                                      key={b}
+                                      type="button"
+                                      className={styles.chartBadgeBtn}
+                                      onClick={() => openAdmissionForChartRow(entry)}
+                                    >
+                                      {b} →
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    disabled={addingWordKey === `ch-${entry.id}`}
+                                    onClick={() => addAdmissionWordToStudio(entry.word, `ch-${entry.id}`)}
+                                  >
+                                    {addingWordKey === `ch-${entry.id}` ? "..." : "+ Add"}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </>
+                  ) : (
+                    <>
+                      <thead>
+                        <tr>
+                          <th style={{ width: 64 }}>#</th>
+                          <th>Appropriate Preposition</th>
+                          <th>Meaning / Usage</th>
+                          <th>University &amp; Session</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {chartEntries.map((entry) => {
+                          const isHi = entry.id === highlightEntryId;
+                          return (
+                            <tr
+                              key={entry.id}
+                              ref={isHi ? highlightRowRef : undefined}
+                              className={isHi ? styles.chartRowHighlight : undefined}
+                            >
+                              <td className="mono" style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
+                                {entry.rowNumber}
+                              </td>
+                              <td>
+                                <strong style={{ color: "var(--primary)", fontSize: "0.96rem" }}>
+                                  {entry.word}
+                                </strong>
+                              </td>
+                              <td>{entry.tipOrUsage || "—"}</td>
+                              <td>
+                                <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                                  {entry.examBadges.map((b) => (
+                                    <button
+                                      key={b}
+                                      type="button"
+                                      className={styles.chartBadgeBtn}
+                                      onClick={() => openAdmissionForChartRow(entry)}
+                                    >
+                                      {b} →
+                                    </button>
+                                  ))}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </>
+                  )}
+                </table>
+              </div>
             </div>
           )}
         </>
@@ -484,10 +971,23 @@ function BoardQuestionsContent() {
 
               {focusQuestion.explanation && (
                 <div className={styles.explanationBox}>
-                  <strong>
-                    Answer: ({focusQuestion.correctOption}) {focusQuestion.correctText}
-                  </strong>{" "}
-                  — {focusQuestion.explanation}
+                  <div>
+                    <strong>
+                      Answer: ({focusQuestion.correctOption}) {focusQuestion.correctText}
+                    </strong>{" "}
+                    — {focusQuestion.explanation}
+                  </div>
+                  {getChartForQuestion(focusQuestion) && (
+                    <div className={styles.explanationAction}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => openChartFromQuestion(focusQuestion)}
+                      >
+                        {t("openFullChart")}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -615,9 +1115,7 @@ function BoardQuestionsContent() {
               >
                 {t("admModeStudy")}
               </button>
-              <span className="badge">
-                Showing {admTotal} MCQs
-              </span>
+              <span className="badge">Showing {admTotal} MCQs</span>
             </div>
 
             {!studyMode && quizStats.attempted > 0 && (
@@ -651,6 +1149,7 @@ function BoardQuestionsContent() {
                   const chosenEntry = selectedAnswers[q.id];
                   const chosen = chosenEntry?.choice;
                   const reveal = studyMode || Boolean(chosen);
+                  const chartTarget = getChartForQuestion(q);
 
                   return (
                     <React.Fragment key={q.id}>
@@ -676,7 +1175,9 @@ function BoardQuestionsContent() {
                             >
                               {q.sourceTag}
                             </span>
-                            <span className="badge">{q.subTopic || SHORT_TOPIC_LABELS[q.topicSlug] || q.topicName}</span>
+                            <span className="badge">
+                              {q.subTopic || SHORT_TOPIC_LABELS[q.topicSlug] || q.topicName}
+                            </span>
                           </div>
 
                           {(q.linkCategory === "SYN_ANT" || q.linkCategory === "SPELLING") &&
@@ -687,9 +1188,7 @@ function BoardQuestionsContent() {
                                 disabled={addingWordKey === q.id}
                                 onClick={() => addAdmissionWordToStudio(q.targetWord, q.id)}
                               >
-                                {addingWordKey === q.id
-                                  ? "Adding..."
-                                  : `+ ${q.targetWord}`}
+                                {addingWordKey === q.id ? "Adding..." : `+ ${q.targetWord}`}
                               </button>
                             )}
                         </div>
@@ -725,10 +1224,23 @@ function BoardQuestionsContent() {
 
                         {reveal && (
                           <div className={styles.explanationBox}>
-                            <strong>
-                              Answer: ({q.correctOption}) {q.correctText}
-                            </strong>
-                            {q.explanation ? ` — ${q.explanation}` : ""}
+                            <div>
+                              <strong>
+                                Answer: ({q.correctOption}) {q.correctText}
+                              </strong>
+                              {q.explanation ? ` — ${q.explanation}` : ""}
+                            </div>
+                            {chartTarget && (
+                              <div className={styles.explanationAction}>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => openChartFromQuestion(q)}
+                                >
+                                  {t("openFullChart")}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

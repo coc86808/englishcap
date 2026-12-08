@@ -1,11 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { A4Preview } from "@/components/A4Preview";
 import { ReadyPacksSection } from "@/components/ReadyPacksSection";
+import {
+  ExamBadgeChips,
+  ExamQuestionModal,
+  WordExamBundle,
+} from "@/components/ExamQuestionModal";
+import { normalizeBookWord } from "@/lib/bookLinkerPure";
 import { ClientFlashcard } from "@/lib/types";
 import { PrintLayout } from "@/lib/pdfLayout";
 import { calculateOrderPrice, DEFAULT_PRICING_CONFIG, toPricingConfig } from "@/lib/pricing";
@@ -38,6 +44,37 @@ export default function StudioHomePage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [layout, setLayout] = useState<PrintLayout>("FOLD");
   const [savingDeck, setSavingDeck] = useState(false);
+  const [examBadgesByWord, setExamBadgesByWord] = useState<Record<string, WordExamBundle>>({});
+  const fetchedBadgeWordsRef = useRef<Set<string>>(new Set());
+  const [modalExamWord, setModalExamWord] = useState<{
+    word: string;
+    bundle: WordExamBundle;
+    card: ClientFlashcard;
+  } | null>(null);
+
+  useEffect(() => {
+    const missing = Array.from(
+      new Set(
+        studioCards
+          .map((c) => normalizeBookWord(c.word))
+          .filter((w) => w.length >= 2 && !fetchedBadgeWordsRef.current.has(w))
+      )
+    );
+    if (missing.length === 0) return;
+    missing.forEach((w) => fetchedBadgeWordsRef.current.add(w));
+    fetch("/api/words/exam-badges", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ words: missing }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.badgesByWord) {
+          setExamBadgesByWord((prev) => ({ ...prev, ...data.badgesByWord }));
+        }
+      })
+      .catch(() => {});
+  }, [studioCards]);
 
   const pricingConfig = useMemo(
     () => (settings ? toPricingConfig(settings) : DEFAULT_PRICING_CONFIG),
@@ -318,6 +355,11 @@ export default function StudioHomePage() {
                         {card.partOfSpeech && (
                           <span className="badge badge-green">{card.partOfSpeech}</span>
                         )}
+                        <ExamBadgeChips
+                          word={card.word}
+                          bundle={examBadgesByWord[normalizeBookWord(card.word)]}
+                          onOpen={(w, b) => setModalExamWord({ word: w, bundle: b, card })}
+                        />
                       </div>
                       <div className={styles.cardTools}>
                         <button
@@ -590,6 +632,15 @@ export default function StudioHomePage() {
           </div>
         </div>
       </section>
+
+      <ExamQuestionModal
+        word={modalExamWord?.word || null}
+        bundle={modalExamWord?.bundle || null}
+        banglaMeaning={modalExamWord?.card.banglaMeaning}
+        synonyms={modalExamWord?.card.synonyms}
+        antonyms={modalExamWord?.card.antonyms}
+        onClose={() => setModalExamWord(null)}
+      />
     </div>
   );
 }

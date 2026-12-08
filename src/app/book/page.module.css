@@ -254,6 +254,33 @@
   font-weight: 700;
 }
 
+.synListWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.connectionNote {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--adm-spell-bg);
+  border: 1px solid var(--adm-spell-border);
+  color: var(--adm-spell);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.drawerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;

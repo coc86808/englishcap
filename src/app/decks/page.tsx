@@ -3,8 +3,14 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
-import { ClientDeck } from "@/lib/types";
+import { ClientDeck, ClientFlashcard } from "@/lib/types";
+import { normalizeBookWord } from "@/lib/bookLinkerPure";
 import { DecksGridSkeleton } from "@/components/Skeletons";
+import {
+  ExamBadgeChips,
+  ExamQuestionModal,
+  WordExamBundle,
+} from "@/components/ExamQuestionModal";
 
 export default function DecksPage() {
   const router = useRouter();
@@ -23,6 +29,13 @@ export default function DecksPage() {
   const [loading, setLoading] = useState(true);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
+  const [expandedDeckIds, setExpandedDeckIds] = useState<Record<string, boolean>>({});
+  const [examBadgesByWord, setExamBadgesByWord] = useState<Record<string, WordExamBundle>>({});
+  const [modalExam, setModalExam] = useState<{
+    word: string;
+    bundle: WordExamBundle;
+    card?: ClientFlashcard;
+  } | null>(null);
 
   async function loadDecks() {
     setLoading(true);
@@ -30,7 +43,30 @@ export default function DecksPage() {
       const res = await fetch("/api/decks", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setDecks(data.decks || []);
+        const loadedDecks: ClientDeck[] = data.decks || [];
+        setDecks(loadedDecks);
+
+        const allWords = Array.from(
+          new Set(
+            loadedDecks.flatMap((d) =>
+              d.cards.map((c) => normalizeBookWord(c.word)).filter((w) => w.length >= 2)
+            )
+          )
+        );
+        if (allWords.length > 0) {
+          fetch("/api/words/exam-badges", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ words: allWords.slice(0, 150) }),
+          })
+            .then((r) => r.json())
+            .then((badgeData) => {
+              if (badgeData?.badgesByWord) {
+                setExamBadgesByWord(badgeData.badgesByWord);
+              }
+            })
+            .catch(() => {});
+        }
       }
     } finally {
       setLoading(false);
@@ -123,80 +159,133 @@ export default function DecksPage() {
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
-          {decks.map((deck) => (
-            <div key={deck.id} className="paper-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
-              {renamingId === deck.id ? (
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input
-                    className="input"
-                    value={renameText}
-                    onChange={(e) => setRenameText(e.target.value)}
-                  />
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => saveRename(deck.id)}>
-                    Save
+          {decks.map((deck) => {
+            const isExpanded = Boolean(expandedDeckIds[deck.id]);
+            const visibleCards = isExpanded ? deck.cards : deck.cards.slice(0, 8);
+            const hasHidden = deck.cards.length > 8;
+
+            return (
+              <div key={deck.id} className="paper-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+                {renamingId === deck.id ? (
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      className="input"
+                      value={renameText}
+                      onChange={(e) => setRenameText(e.target.value)}
+                    />
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => saveRename(deck.id)}>
+                      Save
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                    <h2 style={{ fontSize: "1.12rem", color: "var(--primary)" }}>{deck.title}</h2>
+                    <span className="badge badge-green mono">
+                      {deck.cards.length} {t("cardsCount")}
+                    </span>
+                  </div>
+                )}
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {visibleCards.map((c) => {
+                    const norm = normalizeBookWord(c.word);
+                    const bundle = examBadgesByWord[norm];
+                    return (
+                      <div
+                        key={c.id}
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: "0.84rem",
+                        }}
+                      >
+                        <strong style={{ color: "var(--ink)" }}>{c.word}</strong>
+                        {bundle && (
+                          <ExamBadgeChips
+                            word={c.word}
+                            bundle={bundle}
+                            maxShow={2}
+                            onOpen={(w, b) => setModalExam({ word: w, bundle: b, card: c })}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                  {hasHidden && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ alignSelf: "flex-start", padding: "2px 8px" }}
+                      onClick={() =>
+                        setExpandedDeckIds((prev) => ({
+                          ...prev,
+                          [deck.id]: !prev[deck.id],
+                        }))
+                      }
+                    >
+                      {isExpanded
+                        ? t("hideDeckWords")
+                        : `${t("showAllDeckWords")} (${deck.cards.length})`}
+                    </button>
+                  )}
+                </div>
+
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => openInStudio(deck)}>
+                    {t("openInStudio")}
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => studyDeck(deck)}>
+                    {t("studyDeck3d")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={pdfDownloading || deck.cards.length === 0}
+                    onClick={() => triggerPdfDownload("FOLD", deck.cards, deck.title)}
+                  >
+                    PDF (Fold)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={pdfDownloading || deck.cards.length === 0}
+                    onClick={() => triggerPdfDownload("DUPLEX", deck.cards, deck.title)}
+                  >
+                    PDF (Duplex)
+                  </button>
+                  <button type="button" className="btn btn-accent btn-sm" onClick={() => orderDeck(deck)}>
+                    {t("navOrder")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setRenamingId(deck.id);
+                      setRenameText(deck.title);
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteDeck(deck.id)}>
+                    Delete
                   </button>
                 </div>
-              ) : (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                  <h2 style={{ fontSize: "1.12rem", color: "var(--primary)" }}>{deck.title}</h2>
-                  <span className="badge badge-green mono">
-                    {deck.cards.length} {t("cardsCount")}
-                  </span>
-                </div>
-              )}
-
-              <div style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                {deck.cards
-                  .slice(0, 6)
-                  .map((c) => c.word)
-                  .join(", ")}
-                {deck.cards.length > 6 ? ` +${deck.cards.length - 6} more` : ""}
               </div>
-
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: "auto" }}>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => openInStudio(deck)}>
-                  {t("openInStudio")}
-                </button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => studyDeck(deck)}>
-                  {t("studyDeck3d")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={pdfDownloading || deck.cards.length === 0}
-                  onClick={() => triggerPdfDownload("FOLD", deck.cards, deck.title)}
-                >
-                  PDF (Fold)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={pdfDownloading || deck.cards.length === 0}
-                  onClick={() => triggerPdfDownload("DUPLEX", deck.cards, deck.title)}
-                >
-                  PDF (Duplex)
-                </button>
-                <button type="button" className="btn btn-accent btn-sm" onClick={() => orderDeck(deck)}>
-                  {t("navOrder")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setRenamingId(deck.id);
-                    setRenameText(deck.title);
-                  }}
-                >
-                  Rename
-                </button>
-                <button type="button" className="btn btn-danger btn-sm" onClick={() => deleteDeck(deck.id)}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
+
+      <ExamQuestionModal
+        word={modalExam?.word || null}
+        bundle={modalExam?.bundle || null}
+        banglaMeaning={modalExam?.card?.banglaMeaning}
+        synonyms={modalExam?.card?.synonyms}
+        antonyms={modalExam?.card?.antonyms}
+        onClose={() => setModalExam(null)}
+      />
     </div>
   );
 }

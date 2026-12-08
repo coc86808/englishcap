@@ -1,0 +1,163 @@
+.chipRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.examChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: transform 0.12s ease, filter 0.14s ease;
+}
+
+.examChip:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.95);
+}
+
+.chipBoard {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.chipSyn {
+  background: var(--adm-vocab-bg);
+  border-color: var(--adm-vocab-border);
+  color: var(--adm-vocab);
+}
+
+.chipSpell {
+  background: var(--adm-spell-bg);
+  border-color: var(--adm-spell-border);
+  color: var(--adm-spell);
+}
+
+.chipMore {
+  background: var(--bg-paper-tint);
+  border-color: var(--border-strong);
+  color: var(--ink-muted);
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 21, 18, 0.52);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 640px;
+  max-height: 86vh;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-elevated);
+  padding: 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.synAntWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  font-size: 0.86rem;
+}
+
+.cardBlock {
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-ivory);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardBlockSyn {
+  border-color: var(--adm-vocab-border);
+  border-left: 3px solid var(--adm-vocab);
+}
+
+.cardBlockSpell {
+  border-color: var(--adm-spell-border);
+  border-left: 3px solid var(--adm-spell);
+}
+
+.cardBlockBoard {
+  border-color: var(--danger-border);
+  border-left: 3px solid var(--danger);
+}
+
+.connectionBanner {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--adm-spell-bg);
+  border: 1px solid var(--adm-spell-border);
+  color: var(--adm-spell);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.miniOpts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.miniOpt {
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ink-muted);
+}
+
+.miniOptCorrect {
+  background: var(--success-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .miniOpts {
+    grid-template-columns: 1fr;
+  }
+}

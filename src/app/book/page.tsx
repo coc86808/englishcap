@@ -11,10 +11,16 @@ import {
   BoardWordMatch,
   buildAdmissionWordIndexes,
   buildBoardWordIndex,
+  normalizeBookWord,
   tokenizeLessonEnriched,
 } from "@/lib/bookLinkerPure";
+import {
+  buildConnectionSummary,
+  collectConnectedTermsForDrawer,
+} from "@/lib/connectionHighlight";
 import type { EnrichedWord } from "@/lib/wordLookup";
 import { BookPageSkeleton, WordDrawerSkeleton } from "@/components/Skeletons";
+import { HighlightedText } from "@/components/ExamQuestionModal";
 import styles from "./page.module.css";
 
 interface BookLessonDto {
@@ -148,6 +154,16 @@ export default function InteractiveBookPage() {
       admSpellWordsCount: admSpellSet.size,
     };
   }, [tokens]);
+
+  const connectedTermsMap = useMemo(() => {
+    if (!drawerWord) return new Map<string, string[]>();
+    return collectConnectedTermsForDrawer(
+      drawerWord,
+      drawerBoardMatches,
+      drawerAdmSynAnt,
+      drawerAdmSpelling
+    );
+  }, [drawerWord, drawerBoardMatches, drawerAdmSynAnt, drawerAdmSpelling]);
 
   async function inspectWord(
     word: string,
@@ -468,15 +484,50 @@ export default function InteractiveBookPage() {
                   <p style={{ fontSize: "0.9rem" }}>{drawerLookup.englishMeaning}</p>
                 )}
                 {drawerLookup.synonyms.length > 0 && (
-                  <p style={{ fontSize: "0.88rem" }}>
-                    <strong>Synonyms:</strong> {drawerLookup.synonyms.join(", ")}
-                  </p>
+                  <div className={styles.synListWrap}>
+                    <strong>Synonyms:</strong>
+                    {drawerLookup.synonyms.map((syn, idx) => {
+                      const tags = connectedTermsMap.get(normalizeBookWord(syn));
+                      return (
+                        <React.Fragment key={`${syn}-${idx}`}>
+                          {tags ? (
+                            <mark
+                              className="mark-exam-blue"
+                              title={`Connected in ${tags.join(", ")}`}
+                            >
+                              {syn}
+                            </mark>
+                          ) : (
+                            <span>{syn}</span>
+                          )}
+                          {idx < drawerLookup.synonyms.length - 1 ? "," : ""}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
                 )}
                 {drawerLookup.antonyms.length > 0 && (
-                  <p style={{ fontSize: "0.88rem" }}>
-                    <strong style={{ color: "var(--accent)" }}>Antonyms:</strong>{" "}
-                    {drawerLookup.antonyms.join(", ")}
-                  </p>
+                  <div className={styles.synListWrap}>
+                    <strong style={{ color: "var(--accent)" }}>Antonyms:</strong>
+                    {drawerLookup.antonyms.map((ant, idx) => {
+                      const tags = connectedTermsMap.get(normalizeBookWord(ant));
+                      return (
+                        <React.Fragment key={`${ant}-${idx}`}>
+                          {tags ? (
+                            <mark
+                              className="mark-exam-blue"
+                              title={`Connected in ${tags.join(", ")}`}
+                            >
+                              {ant}
+                            </mark>
+                          ) : (
+                            <span>{ant}</span>
+                          )}
+                          {idx < drawerLookup.antonyms.length - 1 ? "," : ""}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
                 )}
                 {drawerLookup.exampleSentence && (
                   <p style={{ fontSize: "0.86rem", fontStyle: "italic", color: "var(--ink-muted)" }}>
@@ -500,41 +551,74 @@ export default function InteractiveBookPage() {
                 <h4 style={{ fontSize: "0.95rem", color: "var(--adm-spell)" }}>
                   {t("drawerAdmSpellingTitle")} ({drawerAdmSpelling.length})
                 </h4>
-                {drawerAdmSpelling.map((m, idx) => (
-                  <div key={`${m.questionId}-${idx}`} className={styles.admSpellCard}>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                      <span className="badge badge-blue">{m.sourceTag}</span>
-                      <span className="badge">{formatAdmissionMatchRole(m)}</span>
-                    </div>
-                    <p style={{ fontSize: "0.88rem", fontWeight: 600 }}>{m.questionText}</p>
-                    <div className={styles.miniOpts}>
-                      {m.options.map((opt) => (
-                        <div
-                          key={opt.letter}
-                          className={`${styles.miniOpt} ${
-                            opt.letter === m.correctOption ? styles.miniOptCorrect : ""
-                          }`}
-                        >
-                          ({opt.letter}) {opt.text}
-                        </div>
-                      ))}
-                    </div>
-                    {m.explanation && (
-                      <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)", lineHeight: 1.5 }}>
-                        {m.explanation}
+                {drawerAdmSpelling.map((m, idx) => {
+                  const connInfo = buildConnectionSummary(
+                    drawerWord,
+                    m,
+                    drawerLookup?.synonyms || [],
+                    drawerLookup?.antonyms || []
+                  );
+                  return (
+                    <div key={`${m.questionId}-${idx}`} className={styles.admSpellCard}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                        <span className="badge badge-blue">{m.sourceTag}</span>
+                        <span className="badge">{formatAdmissionMatchRole(m)}</span>
+                      </div>
+                      <div className={styles.connectionNote}>{connInfo.summaryText}</div>
+                      <p style={{ fontSize: "0.88rem", fontWeight: 600 }}>
+                        <HighlightedText
+                          text={m.questionText}
+                          terms={connInfo.cardHighlightTerms}
+                          primaryWord={drawerWord}
+                        />
                       </p>
-                    )}
-                    <Link
-                      href={`/board-questions?tab=admission&topic=spelling&q=${encodeURIComponent(
-                        m.questionId
-                      )}&word=${encodeURIComponent(drawerWord)}&from=book`}
-                      className="btn btn-primary btn-sm"
-                      style={{ alignSelf: "flex-start" }}
-                    >
-                      {t("jumpToSpellingQuestion")}
-                    </Link>
-                  </div>
-                ))}
+                      <div className={styles.miniOpts}>
+                        {m.options.map((opt) => (
+                          <div
+                            key={opt.letter}
+                            className={`${styles.miniOpt} ${
+                              opt.letter === m.correctOption ? styles.miniOptCorrect : ""
+                            }`}
+                          >
+                            ({opt.letter}){" "}
+                            <HighlightedText
+                              text={opt.text}
+                              terms={connInfo.cardHighlightTerms}
+                              primaryWord={drawerWord}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      {m.explanation && (
+                        <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)", lineHeight: 1.5 }}>
+                          <HighlightedText
+                            text={m.explanation}
+                            terms={connInfo.cardHighlightTerms}
+                            primaryWord={drawerWord}
+                          />
+                        </p>
+                      )}
+                      <div className={styles.drawerActions}>
+                        <Link
+                          href={`/board-questions?tab=admission&topic=spelling&q=${encodeURIComponent(
+                            m.questionId
+                          )}&word=${encodeURIComponent(drawerWord)}&from=book`}
+                          className="btn btn-primary btn-sm"
+                        >
+                          {t("jumpToSpellingQuestion")}
+                        </Link>
+                        <Link
+                          href={`/board-questions?tab=charts&chart=spelling&highlight=${encodeURIComponent(
+                            m.targetWord || drawerWord
+                          )}&from=book`}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          {t("openFullList")}
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -554,7 +638,14 @@ export default function InteractiveBookPage() {
                       {m.answer && <span className="badge badge-green">Ans: {m.answer}</span>}
                     </div>
                     <p style={{ fontSize: "0.85rem", color: "var(--ink-muted)", lineHeight: 1.55 }}>
-                      {m.passageText}
+                      <HighlightedText
+                        text={m.passageText}
+                        terms={[
+                          m.targetWord,
+                          ...(m.answer ? m.answer.split(/[,;/]/).map((s) => s.trim()) : []),
+                        ]}
+                        primaryWord={drawerWord}
+                      />
                     </p>
                   </div>
                 ))}
@@ -567,43 +658,74 @@ export default function InteractiveBookPage() {
                 <h4 style={{ fontSize: "0.95rem", color: "var(--adm-vocab)" }}>
                   {t("drawerAdmSynAntTitle")} ({drawerAdmSynAnt.length})
                 </h4>
-                {drawerAdmSynAnt.map((m, idx) => (
-                  <div key={`${m.questionId}-${idx}`} className={styles.admCard}>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                      <span className="badge badge-amber">{m.sourceTag}</span>
-                      <span className="badge">{formatAdmissionMatchRole(m)}</span>
-                    </div>
-                    <p style={{ fontSize: "0.88rem", fontWeight: 600, lineHeight: 1.5 }}>
-                      {m.questionText}
-                    </p>
-                    <div className={styles.miniOpts}>
-                      {m.options.map((opt) => (
-                        <div
-                          key={opt.letter}
-                          className={`${styles.miniOpt} ${
-                            opt.letter === m.correctOption ? styles.miniOptCorrect : ""
-                          }`}
-                        >
-                          ({opt.letter}) {opt.text}
-                        </div>
-                      ))}
-                    </div>
-                    {m.explanation && (
-                      <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)", lineHeight: 1.5 }}>
-                        {m.explanation}
+                {drawerAdmSynAnt.map((m, idx) => {
+                  const connInfo = buildConnectionSummary(
+                    drawerWord,
+                    m,
+                    drawerLookup?.synonyms || [],
+                    drawerLookup?.antonyms || []
+                  );
+                  return (
+                    <div key={`${m.questionId}-${idx}`} className={styles.admCard}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                        <span className="badge badge-amber">{m.sourceTag}</span>
+                        <span className="badge">{formatAdmissionMatchRole(m)}</span>
+                      </div>
+                      <div className={styles.connectionNote}>{connInfo.summaryText}</div>
+                      <p style={{ fontSize: "0.88rem", fontWeight: 600, lineHeight: 1.5 }}>
+                        <HighlightedText
+                          text={m.questionText}
+                          terms={connInfo.cardHighlightTerms}
+                          primaryWord={drawerWord}
+                        />
                       </p>
-                    )}
-                    <Link
-                      href={`/board-questions?tab=admission&topic=vocabulary&q=${encodeURIComponent(
-                        m.questionId
-                      )}&word=${encodeURIComponent(drawerWord)}&from=book`}
-                      className="btn btn-secondary btn-sm"
-                      style={{ alignSelf: "flex-start" }}
-                    >
-                      {t("openInQuestionBank")}
-                    </Link>
-                  </div>
-                ))}
+                      <div className={styles.miniOpts}>
+                        {m.options.map((opt) => (
+                          <div
+                            key={opt.letter}
+                            className={`${styles.miniOpt} ${
+                              opt.letter === m.correctOption ? styles.miniOptCorrect : ""
+                            }`}
+                          >
+                            ({opt.letter}){" "}
+                            <HighlightedText
+                              text={opt.text}
+                              terms={connInfo.cardHighlightTerms}
+                              primaryWord={drawerWord}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      {m.explanation && (
+                        <p style={{ fontSize: "0.82rem", color: "var(--ink-muted)", lineHeight: 1.5 }}>
+                          <HighlightedText
+                            text={m.explanation}
+                            terms={connInfo.cardHighlightTerms}
+                            primaryWord={drawerWord}
+                          />
+                        </p>
+                      )}
+                      <div className={styles.drawerActions}>
+                        <Link
+                          href={`/board-questions?tab=admission&topic=vocabulary&q=${encodeURIComponent(
+                            m.questionId
+                          )}&word=${encodeURIComponent(drawerWord)}&from=book`}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          {t("openInQuestionBank")}
+                        </Link>
+                        <Link
+                          href={`/board-questions?tab=charts&chart=syn-ant&highlight=${encodeURIComponent(
+                            m.targetWord || drawerWord
+                          )}&from=book`}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          {t("openFullList")}
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

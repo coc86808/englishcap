@@ -197,3 +197,27 @@ model AdmissionQuestion {
   @@index([orderIndex])
 }
 
+model MasterChartEntry {
+  id             String   @id @default(cuid())
+  chartType      String   // "SYN_ANT" | "SPELLING" | "PREPOSITION"
+  part           String   @default("A") // "A" | "B"
+  rowNumber      Int
+  word           String
+  normalizedKey  String
+  synonymsText   String   @default("")
+  antonymsText   String   @default("")
+  tipOrUsage     String   @default("")
+  banglaMeaning  String   @default("")
+  synBadgesJson  String   @default("[]")
+  antBadgesJson  String   @default("[]")
+  examBadgesJson String   @default("[]")
+  orderIndex     Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([chartType, part])
+  @@index([normalizedKey])
+  @@index([orderIndex])
+}
+
+

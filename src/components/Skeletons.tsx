@@ -200,6 +200,38 @@ export function AdmissionListSkeleton() {
   );
 }
 
+export function MasterChartSkeleton() {
+  return (
+    <div className="paper-card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }} data-skeleton="master-chart" aria-busy="true">
+      <div style={{ display: "grid", gridTemplateColumns: "48px 1.1fr 1.4fr 1.4fr 1.1fr", gap: 12, paddingBottom: 10, borderBottom: "1.5px solid var(--border)" }}>
+        <Block width="80%" height={14} />
+        <Block width="60%" height={14} />
+        <Block width="70%" height={14} />
+        <Block width="70%" height={14} />
+        <Block width="65%" height={14} />
+      </div>
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <div
+          key={i}
+          style={{
+            display: "grid",
+            gridTemplateColumns: "48px 1.1fr 1.4fr 1.4fr 1.1fr",
+            gap: 12,
+            paddingBottom: 10,
+            borderBottom: i < 7 ? "1px solid var(--border)" : "none",
+          }}
+        >
+          <Block width={28} height={16} />
+          <Block width="80%" height={16} />
+          <Block width="90%" height={16} />
+          <Block width="85%" height={16} />
+          <Block width="75%" height={16} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function StudySetupSkeleton() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }} aria-busy="true">
