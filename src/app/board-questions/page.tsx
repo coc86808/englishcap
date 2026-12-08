@@ -110,7 +110,9 @@ function BoardQuestionsContent() {
 
   // Interactive Quiz / Study Mode state
   const [studyMode, setStudyMode] = useState(false);
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
+  const [selectedAnswers, setSelectedAnswers] = useState<
+    Record<string, { choice: string; isCorrect: boolean }>
+  >({});
   const [addingWordKey, setAddingWordKey] = useState<string | null>(null);
 
   const spotlightRef = useRef<HTMLDivElement | null>(null);
@@ -227,17 +229,12 @@ function BoardQuestionsContent() {
   }, [hscQuestions, boardFilter, hscSearch]);
 
   const quizStats = useMemo(() => {
-    const attempted = Object.keys(selectedAnswers).length;
-    if (attempted === 0) return { attempted: 0, correct: 0 };
-    const correctMap = new Map<string, string>();
-    if (focusQuestion) correctMap.set(focusQuestion.id, focusQuestion.correctOption);
-    for (const q of admQuestions) correctMap.set(q.id, q.correctOption);
-    let correct = 0;
-    for (const [qid, chosen] of Object.entries(selectedAnswers)) {
-      if (correctMap.get(qid) === chosen) correct++;
-    }
-    return { attempted, correct };
-  }, [selectedAnswers, admQuestions, focusQuestion]);
+    const vals = Object.values(selectedAnswers);
+    return {
+      attempted: vals.length,
+      correct: vals.filter((v) => v.isCorrect).length,
+    };
+  }, [selectedAnswers]);
 
   async function addQuestionWords(q: BoardQuestionRecord) {
     setAddingBoardId(q.id);
@@ -276,10 +273,10 @@ function BoardQuestionsContent() {
     }
   }
 
-  function handleOptionClick(questionId: string, letter: string) {
+  function handleOptionClick(questionId: string, letter: string, correctOption: string) {
     setSelectedAnswers((prev) => ({
       ...prev,
-      [questionId]: letter,
+      [questionId]: { choice: letter, isCorrect: letter === correctOption },
     }));
   }
 
@@ -551,7 +548,7 @@ function BoardQuestionsContent() {
             />
             <select
               className="select"
-              style={{ maxWidth: 220 }}
+              style={{ maxWidth: 280 }}
               value={admTopic}
               onChange={(e) => {
                 setAdmTopic(e.target.value);
@@ -651,7 +648,8 @@ function BoardQuestionsContent() {
                 {admQuestions.map((q, idx) => {
                   const prevPassage = idx > 0 ? admQuestions[idx - 1].passageTitle : "";
                   const showPassage = Boolean(q.passageText && q.passageTitle !== prevPassage);
-                  const chosen = selectedAnswers[q.id];
+                  const chosenEntry = selectedAnswers[q.id];
+                  const chosen = chosenEntry?.choice;
                   const reveal = studyMode || Boolean(chosen);
 
                   return (
@@ -716,7 +714,7 @@ function BoardQuestionsContent() {
                                 type="button"
                                 className={optClass}
                                 disabled={studyMode}
-                                onClick={() => handleOptionClick(q.id, opt.letter)}
+                                onClick={() => handleOptionClick(q.id, opt.letter, q.correctOption)}
                               >
                                 <span className={styles.optionLetter}>({opt.letter})</span>
                                 <span>{opt.text}</span>
