@@ -110,14 +110,42 @@
 }
 
 .userChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--primary);
   background: var(--bg-sage);
   border: 1px solid var(--primary-border);
-  padding: 5px 11px;
+  padding: 4px 11px 4px 5px;
   border-radius: 999px;
-  max-width: 140px;
+  max-width: 155px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.userChip:hover,
+.userChipActive {
+  border-color: var(--primary);
+  background: var(--bg-card);
+}
+
+.userAvatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--primary-solid);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.userNameText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

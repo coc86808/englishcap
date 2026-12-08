@@ -93,9 +93,16 @@ export function Header() {
 
           {user ? (
             <>
-              <span className={styles.userChip} title={user.email}>
-                {user.name}
-              </span>
+              <Link
+                href="/profile"
+                className={`${styles.userChip} ${pathname.startsWith("/profile") ? styles.userChipActive : ""}`}
+                title={`${user.name} (${user.email}) — ${t("navProfile")}`}
+              >
+                <span className={styles.userAvatar}>
+                  {user.name ? user.name.trim().charAt(0).toUpperCase() : "U"}
+                </span>
+                <span className={styles.userNameText}>{user.name}</span>
+              </Link>
               <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>
                 {t("navSignOut")}
               </button>
@@ -122,7 +129,10 @@ export function Header() {
       </div>
 
       <div className={`${styles.mobileNav} ${mobileOpen ? styles.mobileNavOpen : ""}`}>
-        {navItems.map((item) => (
+        {[
+          ...navItems,
+          ...(user ? [{ href: "/profile", label: t("navProfile") }] : []),
+        ].map((item) => (
           <Link
             key={item.href}
             href={item.href}

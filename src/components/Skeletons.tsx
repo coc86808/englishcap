@@ -447,3 +447,42 @@ export function AdminSettingsSkeleton() {
     </div>
   );
 }
+
+export function ProfilePageSkeleton() {
+  return (
+    <div className="container page-shell" data-skeleton="profile" aria-busy="true">
+      <div className="paper-card" style={{ padding: 24, marginBottom: 22, display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 18, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <Block width={64} height={64} style={{ borderRadius: 999 }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Block width={210} height={24} />
+            <Block width={260} height={14} />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 12 }}>
+          <Block width={104} height={64} style={{ borderRadius: 10 }} />
+          <Block width={104} height={64} style={{ borderRadius: 10 }} />
+          <Block width={104} height={64} style={{ borderRadius: 10 }} />
+        </div>
+      </div>
+      <div className={styles.studyTwoCol}>
+        <div className="paper-card" style={{ padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
+          <Block width={220} height={22} />
+          <Block width="100%" height={40} />
+          <Block width="100%" height={40} />
+          <Block width="100%" height={40} />
+          <Block width="100%" height={84} />
+          <Block width={190} height={42} style={{ borderRadius: 10 }} />
+        </div>
+        <div className="paper-card" style={{ padding: 22, display: "flex", flexDirection: "column", gap: 14 }}>
+          <Block width={180} height={22} />
+          <Block width="100%" height={40} />
+          <Block width="100%" height={40} />
+          <Block width="100%" height={40} />
+          <Block width={170} height={42} style={{ borderRadius: 10 }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+

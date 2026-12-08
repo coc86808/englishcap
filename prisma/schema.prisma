@@ -16,6 +16,12 @@ model User {
   phone        String   @unique
   passwordHash String
   role         String   @default("STUDENT") // STUDENT | ADMIN
+  college      String   @default("")
+  hscBatch     String   @default("")
+  group        String   @default("")
+  district     String   @default("")
+  address      String   @default("")
+  bio          String   @default("")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   decks        Deck[]
