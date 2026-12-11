@@ -193,7 +193,7 @@ export default function OrderCheckoutPage() {
         <div className="paper-card" style={{ padding: 32 }}>
           <h1 style={{ fontSize: "1.4rem", marginBottom: 10 }}>{t("orderPageTitle")}</h1>
           <p style={{ color: "var(--ink-muted)", marginBottom: 18 }}>
-            {t("authModalPreserve", { count: studioCards.length })}
+            {t("orderPageSubtitle")}
           </p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
             <button

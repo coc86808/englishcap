@@ -6,7 +6,7 @@ import { useApp } from "@/context/AppContext";
 
 export default function AuthPage() {
   const router = useRouter();
-  const { handleAuthSuccess, studioCards, t } = useApp();
+  const { handleAuthSuccess, t } = useApp();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [identifier, setIdentifier] = useState("");
   const [name, setName] = useState("");
@@ -46,12 +46,7 @@ export default function AuthPage() {
   return (
     <div className="container page-shell" style={{ maxWidth: 480 }}>
       <div className="paper-card" style={{ padding: 28 }}>
-        <h1 style={{ fontSize: "1.45rem", marginBottom: 8 }}>{t("authModalTitle")}</h1>
-        {studioCards.length > 0 && (
-          <div className="alert alert-success" style={{ marginBottom: 16 }}>
-            {t("authModalPreserve", { count: studioCards.length })}
-          </div>
-        )}
+        <h1 style={{ fontSize: "1.45rem", marginBottom: 16 }}>{t("authModalTitle")}</h1>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>
           <button

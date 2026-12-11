@@ -41,16 +41,6 @@
   padding: 2px 6px;
 }
 
-.preserveBanner {
-  background: var(--bg-sage);
-  border: 1px solid var(--primary-border);
-  color: var(--primary);
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  font-size: 0.86rem;
-  margin-bottom: 16px;
-}
-
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

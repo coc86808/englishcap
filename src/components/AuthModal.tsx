@@ -5,7 +5,7 @@ import { useApp } from "@/context/AppContext";
 import styles from "./AuthModal.module.css";
 
 export function AuthModal() {
-  const { authModalOpen, closeAuthModal, handleAuthSuccess, studioCards, t } = useApp();
+  const { authModalOpen, closeAuthModal, handleAuthSuccess, t } = useApp();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [identifier, setIdentifier] = useState("");
   const [name, setName] = useState("");
@@ -56,12 +56,6 @@ export function AuthModal() {
             ✕
           </button>
         </div>
-
-        {studioCards.length > 0 && (
-          <div className={styles.preserveBanner}>
-            {t("authModalPreserve", { count: studioCards.length })}
-          </div>
-        )}
 
         <div className={styles.tabs}>
           <button
