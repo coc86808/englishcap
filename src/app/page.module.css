@@ -6,6 +6,7 @@
     radial-gradient(ellipse 52% 62% at 88% 82%, var(--hero-glow-b), transparent 62%);
   border-bottom: 1px solid var(--border);
   padding: 46px 0 44px;
+  overflow-x: clip;
 }
 
 .heroGrid {
