@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
 import "@fontsource/hind-siliguri/400.css";
 import "@fontsource/hind-siliguri/500.css";
 import "@fontsource/hind-siliguri/600.css";
@@ -36,11 +38,30 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
           <main>{children}</main>
           <footer className="footer-bar">
-            <div className="container" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-              <span>
-                <strong>EnglishCap</strong> <span className="bn-text">ইংলিশক্যাপ</span> · Editorial Study Desk for Bangladeshi HSC Students
-              </span>
-              <span>Free A4 Bangla-Safe PDFs &amp; 64-District Printed Delivery</span>
+            <div className="container">
+              <div className="footer-grid">
+                <div className="footer-brand">
+                  <div className="footer-brand-row">
+                    <strong className="footer-brand-en">EnglishCap</strong>
+                    <span className="bn-text footer-brand-bn">ইংলিশক্যাপ</span>
+                  </div>
+                  <p className="footer-desc">
+                    Editorial HSC &amp; Admission study desk for Bangladeshi students — free Bangla-safe A4 PDFs and 64-district printed delivery.
+                  </p>
+                </div>
+                <nav className="footer-links" aria-label="Footer navigation">
+                  <Link href="/" className="footer-link">Flashcard Studio</Link>
+                  <Link href="/packs" className="footer-link">HSC Packs</Link>
+                  <Link href="/study" className="footer-link">Study &amp; MCQ</Link>
+                  <Link href="/book" className="footer-link">HSC Book</Link>
+                  <Link href="/board-questions" className="footer-link">Board &amp; Admission</Link>
+                  <Link href="/order" className="footer-link">Order Printed</Link>
+                </nav>
+              </div>
+              <div className="footer-bottom">
+                <span>Editorial Study Desk · Built for HSC &amp; University Admission Candidates</span>
+                <span>Free A4 Bangla-Safe PDFs · 64-District Printed Cardstock Delivery</span>
+              </div>
             </div>
           </footer>
           <AuthModal />

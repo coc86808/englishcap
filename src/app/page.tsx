@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { A4Preview } from "@/components/A4Preview";
 import { ReadyPacksSection } from "@/components/ReadyPacksSection";
+import { HeroCardShowcase } from "@/components/HeroCardShowcase";
 import {
   ExamBadgeChips,
   ExamQuestionModal,
@@ -17,6 +18,8 @@ import { PrintLayout } from "@/lib/pdfLayout";
 import { calculateOrderPrice, DEFAULT_PRICING_CONFIG, toPricingConfig } from "@/lib/pricing";
 
 import styles from "./page.module.css";
+
+const QUICK_EXAM_WORDS = ["proper", "lasting", "decorous", "resilient", "acquaintance"];
 
 export default function StudioHomePage() {
   const router = useRouter();
@@ -46,6 +49,7 @@ export default function StudioHomePage() {
   const [savingDeck, setSavingDeck] = useState(false);
   const [examBadgesByWord, setExamBadgesByWord] = useState<Record<string, WordExamBundle>>({});
   const fetchedBadgeWordsRef = useRef<Set<string>>(new Set());
+  const singleInputRef = useRef<HTMLInputElement | null>(null);
   const [modalExamWord, setModalExamWord] = useState<{
     word: string;
     bundle: WordExamBundle;
@@ -86,9 +90,60 @@ export default function StudioHomePage() {
     [studioCards.length, pricingConfig]
   );
 
-  async function handleSingleLookup(e: React.FormEvent) {
-    e.preventDefault();
-    const w = singleWord.trim();
+  const showBookAndQBank = Boolean(settings?.bookPublished || user?.role === "ADMIN");
+
+  const ecosystemItems = useMemo(() => {
+    const all = [
+      ...(showBookAndQBank
+        ? [
+            {
+              num: "01",
+              href: "/book",
+              meta: t("homeEco1Meta"),
+              title: t("homeEco1Title"),
+              desc: t("homeEco1Desc"),
+              cta: t("homeEco1Cta"),
+            },
+            {
+              num: "02",
+              href: "/board-questions",
+              meta: t("homeEco2Meta"),
+              title: t("homeEco2Title"),
+              desc: t("homeEco2Desc"),
+              cta: t("homeEco2Cta"),
+            },
+          ]
+        : []),
+      {
+        num: showBookAndQBank ? "03" : "01",
+        href: "/study",
+        meta: t("homeEco3Meta"),
+        title: t("homeEco3Title"),
+        desc: t("homeEco3Desc"),
+        cta: t("homeEco3Cta"),
+      },
+      {
+        num: showBookAndQBank ? "04" : "02",
+        href: "/packs",
+        meta: t("homeEco4Meta"),
+        title: t("homeEco4Title"),
+        desc: t("homeEco4Desc"),
+        cta: t("homeEco4Cta"),
+      },
+    ];
+    return all;
+  }, [showBookAndQBank, t]);
+
+  function scrollToStudio() {
+    const el = document.getElementById("studio-workbench");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => singleInputRef.current?.focus(), 350);
+    }
+  }
+
+  async function lookupSingleWord(rawWord: string) {
+    const w = rawWord.trim();
     if (!w) return;
     setLoadingWords(true);
     setProgressPct(35);
@@ -111,13 +166,12 @@ export default function StudioHomePage() {
     }
   }
 
-  async function handleBulkLookup(e: React.FormEvent) {
+  async function handleSingleLookup(e: React.FormEvent) {
     e.preventDefault();
-    const rawList = bulkText
-      .split(/[\n,;]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, 60);
+    await lookupSingleWord(singleWord);
+  }
+
+  async function enrichBatchWords(rawList: string[], clearBulk: boolean) {
     if (rawList.length === 0) return;
 
     setLoadingWords(true);
@@ -134,7 +188,7 @@ export default function StudioHomePage() {
       const data = await res.json();
       if (res.ok && Array.isArray(data.words)) {
         addCardsToStudio(data.words);
-        setBulkText("");
+        if (clearBulk) setBulkText("");
         setProgressPct(100);
       } else {
         setStatusMsg(data.error || "Could not process word list.");
@@ -144,6 +198,29 @@ export default function StudioHomePage() {
     } finally {
       setLoadingWords(false);
       setTimeout(() => setProgressPct(0), 500);
+    }
+  }
+
+  async function handleBulkLookup(e: React.FormEvent) {
+    e.preventDefault();
+    const rawList = bulkText
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 60);
+    await enrichBatchWords(rawList, true);
+  }
+
+  function handleHeroAddCard(card: Omit<ClientFlashcard, "id">) {
+    addCardsToStudio([card]);
+    setStatusMsg(
+      lang === "bn"
+        ? `“${card.word}” ফ্ল্যাশকার্ড স্টুডিওতে যুক্ত হয়েছে!`
+        : `Added "${card.word}" to Flashcard Studio!`
+    );
+    const el = document.getElementById("studio-workbench");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
@@ -217,430 +294,624 @@ export default function StudioHomePage() {
   }
 
   return (
-    <div className="container page-shell">
-      <section className={styles.hero}>
-        <span className="badge badge-green">{t("heroBadge")}</span>
-        <h1 className={styles.heroTitle}>{t("heroTitle")}</h1>
-        <p className={styles.heroSub}>{t("heroSubtitle")}</p>
-        <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <Link href="/packs" className="btn btn-secondary btn-sm">
-            {t("browsePacksCta")}
-          </Link>
+    <>
+      {/* Band 1: Full-Bleed Editorial Split Hero */}
+      <section className={styles.heroBand}>
+        <div className="container">
+          <div className={styles.heroGrid}>
+            <div className={styles.heroLeft}>
+              <div className={styles.heroEyebrow}>
+                <span className={styles.eyebrowRule} aria-hidden="true" />
+                <span>{t("homeEyebrow")}</span>
+              </div>
+
+              <h1 className={styles.heroTitle}>
+                {t("homeHeroHeadlinePrefix")}
+                <span className={styles.heroAccentWord}>{t("homeHeroHeadlineAccent")}</span>
+              </h1>
+
+              <p className={styles.heroSub}>{t("homeHeroSubtitle")}</p>
+
+              <div className={styles.heroCtas}>
+                <button
+                  type="button"
+                  id="hero-start-studio-btn"
+                  className="btn btn-primary btn-lg"
+                  onClick={scrollToStudio}
+                >
+                  {t("homeHeroPrimaryCta")} ↓
+                </button>
+                <Link
+                  href="/packs"
+                  id="hero-browse-packs-btn"
+                  className="btn btn-secondary btn-lg"
+                >
+                  {t("homeHeroSecondaryCta")}
+                </Link>
+                {showBookAndQBank && (
+                  <Link
+                    href="/book"
+                    id="hero-explore-book-link"
+                    className={styles.heroTextLink}
+                  >
+                    {t("homeHeroBookLink")} →
+                  </Link>
+                )}
+              </div>
+
+              <div className={styles.heroStatsRow}>
+                <div className={styles.statCell}>
+                  <span className={styles.statVal}>{t("homeStatMcqVal")}</span>
+                  <span className={styles.statLabel}>{t("homeStatMcqLabel")}</span>
+                </div>
+                <div className={styles.statCell}>
+                  <span className={styles.statVal}>{t("homeStatChartsVal")}</span>
+                  <span className={styles.statLabel}>{t("homeStatChartsLabel")}</span>
+                </div>
+                <div className={styles.statCell}>
+                  <span className={styles.statVal}>{t("homeStatBookVal")}</span>
+                  <span className={styles.statLabel}>{t("homeStatBookLabel")}</span>
+                </div>
+                <div className={styles.statCell}>
+                  <span className={styles.statVal}>{t("homeStatDeliveryVal")}</span>
+                  <span className={styles.statLabel}>{t("homeStatDeliveryLabel")}</span>
+                </div>
+              </div>
+            </div>
+
+            <HeroCardShowcase onAddWord={handleHeroAddCard} />
+          </div>
         </div>
       </section>
 
-      <div className={styles.studioGrid}>
-        {/* Left column: Input + Editable Deck */}
-        <div>
-          <div className={`paper-card ${styles.inputCard}`}>
-            <div className={styles.modeRow}>
-              <button
-                type="button"
-                className={`btn btn-sm ${inputMode === "single" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setInputMode("single")}
-              >
-                {t("singleWordTab")}
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${inputMode === "bulk" ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setInputMode("bulk")}
-              >
-                {t("bulkListTab")}
-              </button>
-            </div>
-
-            {inputMode === "single" ? (
-              <form className={styles.singleRow} onSubmit={handleSingleLookup}>
-                <input
-                  className="input"
-                  value={singleWord}
-                  onChange={(e) => setSingleWord(e.target.value)}
-                  placeholder={t("singleWordPlaceholder")}
-                  disabled={loadingWords}
-                />
-                <button type="submit" className="btn btn-primary" disabled={loadingWords || !singleWord.trim()}>
-                  {loadingWords ? t("enriching") : t("addWordBtn")}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleBulkLookup} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <textarea
-                  className="textarea"
-                  value={bulkText}
-                  onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={t("bulkPlaceholder")}
-                  disabled={loadingWords}
-                />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
-                    {bulkText.split(/[\n,;]+/).filter((s) => s.trim()).length} / 60 words
-                  </span>
-                  <button type="submit" className="btn btn-primary" disabled={loadingWords || !bulkText.trim()}>
-                    {loadingWords ? t("enriching") : t("enrichBulkBtn")}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {progressPct > 0 && (
-              <div className={styles.progressWrap}>
-                <span style={{ fontSize: "0.8rem", color: "var(--primary)", fontWeight: 600 }}>
-                  {t("enriching")}
-                </span>
-                <div className={styles.progressBar}>
-                  <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
-                </div>
-              </div>
-            )}
-
-            {statusMsg && (
-              <div className="alert alert-success" style={{ marginTop: 12 }}>
-                {statusMsg}
-              </div>
-            )}
+      <div className="container page-shell">
+        {/* Band 2: Editorial Study Ecosystem Strip */}
+        <section className={styles.ecosystemSection}>
+          <div className={styles.sectionHeaderRow}>
+            <h2 className={styles.sectionTitle}>{t("homeEcosystemHeading")}</h2>
           </div>
 
-          <div className={styles.deckBar}>
-            <input
-              className={`input ${styles.titleInput}`}
-              value={studioDeckTitle}
-              onChange={(e) => setStudioDeckTitle(e.target.value)}
-              placeholder={t("deckTitlePlaceholder")}
-            />
-            <span className="badge badge-green mono">
+          <div
+            className={`${styles.ecosystemGrid} ${
+              ecosystemItems.length <= 2 ? styles.ecosystemGridTwo : ""
+            }`}
+          >
+            {ecosystemItems.map((item) => (
+              <Link key={item.href} href={item.href} className={styles.ecoCard}>
+                <div className={styles.ecoTop}>
+                  <span className={styles.ecoNum}>{item.num}</span>
+                  <span className={styles.ecoMeta}>{item.meta}</span>
+                </div>
+                <h3 className={styles.ecoTitle}>{item.title}</h3>
+                <p className={styles.ecoDesc}>{item.desc}</p>
+                <span className={styles.ecoCta}>
+                  {item.cta} <span className={styles.ecoArrow} aria-hidden="true">→</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Band 3: Flashcard Studio & Live A4 Workbench */}
+        <section id="studio-workbench" className={styles.studioSection}>
+          <div className={styles.sectionHeaderRow}>
+            <div>
+              <h2 className={styles.sectionTitle}>{t("homeStudioHeading")}</h2>
+              <p className={styles.sectionLead}>{t("homeStudioSub")}</p>
+            </div>
+            <span className={styles.studioCountChip}>
               {studioCards.length} {t("cardsCount")}
             </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleSaveDeck}
-              disabled={savingDeck || studioCards.length === 0}
-            >
-              {savingDeck ? "..." : t("saveDeckBtn")}
-            </button>
-            {studioCards.length > 0 && (
+          </div>
+
+          <div className={styles.studioGrid}>
+            {/* Left column: Input + Editable Deck */}
+            <div>
+              <div className={`paper-card ${styles.inputCard}`}>
+                <div className={styles.segmentedTrack}>
+                  <button
+                    type="button"
+                    className={`${styles.segmentedBtn} ${
+                      inputMode === "single" ? styles.segmentedBtnActive : ""
+                    }`}
+                    onClick={() => setInputMode("single")}
+                  >
+                    {t("singleWordTab")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.segmentedBtn} ${
+                      inputMode === "bulk" ? styles.segmentedBtnActive : ""
+                    }`}
+                    onClick={() => setInputMode("bulk")}
+                  >
+                    {t("bulkListTab")}
+                  </button>
+                </div>
+
+                {inputMode === "single" ? (
+                  <form className={styles.singleRow} onSubmit={handleSingleLookup}>
+                    <input
+                      ref={singleInputRef}
+                      id="studio-single-input"
+                      className="input"
+                      value={singleWord}
+                      onChange={(e) => setSingleWord(e.target.value)}
+                      placeholder={t("singleWordPlaceholder")}
+                      disabled={loadingWords}
+                    />
+                    <button
+                      type="submit"
+                      id="studio-add-btn"
+                      className="btn btn-primary"
+                      disabled={loadingWords || !singleWord.trim()}
+                    >
+                      {loadingWords ? t("enriching") : t("addWordBtn")}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleBulkLookup} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <textarea
+                      className="textarea"
+                      value={bulkText}
+                      onChange={(e) => setBulkText(e.target.value)}
+                      placeholder={t("bulkPlaceholder")}
+                      disabled={loadingWords}
+                    />
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
+                        {bulkText.split(/[\n,;]+/).filter((s) => s.trim()).length} / 60 words
+                      </span>
+                      <button type="submit" className="btn btn-primary" disabled={loadingWords || !bulkText.trim()}>
+                        {loadingWords ? t("enriching") : t("enrichBulkBtn")}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className={styles.quickChipsRow}>
+                  <span className={styles.quickChipsLabel}>{t("homeTryWordsLabel")}</span>
+                  {QUICK_EXAM_WORDS.map((word) => (
+                    <button
+                      key={word}
+                      type="button"
+                      className={styles.quickChipBtn}
+                      disabled={loadingWords}
+                      onClick={() => lookupSingleWord(word)}
+                    >
+                      + {word}
+                    </button>
+                  ))}
+                </div>
+
+                {progressPct > 0 && (
+                  <div className={styles.progressWrap}>
+                    <span style={{ fontSize: "0.8rem", color: "var(--primary)", fontWeight: 600 }}>
+                      {t("enriching")}
+                    </span>
+                    <div className={styles.progressBar}>
+                      <div className={styles.progressFill} style={{ width: `${progressPct}%` }} />
+                    </div>
+                  </div>
+                )}
+
+                {statusMsg && (
+                  <div className="alert alert-success" style={{ marginTop: 12 }}>
+                    {statusMsg}
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.deckBar}>
+                <input
+                  className={`input ${styles.titleInput}`}
+                  value={studioDeckTitle}
+                  onChange={(e) => setStudioDeckTitle(e.target.value)}
+                  placeholder={t("deckTitlePlaceholder")}
+                />
+                <span className="badge badge-green mono">
+                  {studioCards.length} {t("cardsCount")}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleSaveDeck}
+                  disabled={savingDeck || studioCards.length === 0}
+                >
+                  {savingDeck ? "..." : t("saveDeckBtn")}
+                </button>
+                {studioCards.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setStudioCards([])}
+                  >
+                    {t("clearDeckBtn")}
+                  </button>
+                )}
+              </div>
+
+              {studioCards.length === 0 ? (
+                <div className={`paper-card-dashed ${styles.emptyDeskCard}`}>
+                  <h3 style={{ fontSize: "1.12rem", marginBottom: 8 }}>{t("emptyDeckTitle")}</h3>
+                  <p style={{ color: "var(--ink-muted)", fontSize: "0.92rem", maxWidth: 460, margin: "0 auto" }}>
+                    {t("emptyDeckDesc")}
+                  </p>
+                  <div className={styles.emptyDeskActions}>
+                    <button
+                      type="button"
+                      id="studio-load-samples-btn"
+                      className="btn btn-primary btn-sm"
+                      disabled={loadingWords}
+                      onClick={() => enrichBatchWords(QUICK_EXAM_WORDS, false)}
+                    >
+                      {t("homeLoadSamplesBtn")}
+                    </button>
+                    <Link href="/packs" className="btn btn-secondary btn-sm">
+                      {t("browsePacksCta")}
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.cardList}>
+                  {studioCards.map((card, idx) => {
+                    const isEditing = editingId === card.id;
+                    return (
+                      <article key={card.id} className={`paper-card ${styles.flashcardItem}`}>
+                        <div className={styles.cardHeader}>
+                          <div className={styles.wordRow}>
+                            <span className={styles.indexPill}>#{idx + 1}</span>
+                            <span className={styles.wordHeading}>{card.word}</span>
+                            {card.phonetic && (
+                              <span className="mono" style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
+                                {card.phonetic}
+                              </span>
+                            )}
+                            {card.partOfSpeech && (
+                              <span className="badge badge-green">{card.partOfSpeech}</span>
+                            )}
+                            <ExamBadgeChips
+                              word={card.word}
+                              bundle={examBadgesByWord[normalizeBookWord(card.word)]}
+                              onOpen={(w, b) => setModalExamWord({ word: w, bundle: b, card })}
+                            />
+                          </div>
+                          <div className={styles.cardTools}>
+                            <button
+                              type="button"
+                              className={`btn btn-secondary btn-sm ${styles.toolIconBtn}`}
+                              onClick={() => playPronunciation(card)}
+                              title={t("pronounce")}
+                              aria-label={`${t("pronounce")} ${card.word}`}
+                            >
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn btn-secondary btn-sm ${styles.toolIconBtn}`}
+                              onClick={() => moveCard(idx, -1)}
+                              disabled={idx === 0}
+                              title="Move up"
+                              aria-label={`Move ${card.word} up`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m18 15-6-6-6 6" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn btn-secondary btn-sm ${styles.toolIconBtn}`}
+                              onClick={() => moveCard(idx, 1)}
+                              disabled={idx === studioCards.length - 1}
+                              title="Move down"
+                              aria-label={`Move ${card.word} down`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => setEditingId(isEditing ? null : card.id)}
+                            >
+                              {isEditing ? t("doneEdit") : t("editCard")}
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn btn-danger btn-sm ${styles.toolIconBtn}`}
+                              onClick={() => deleteCard(card.id)}
+                              title={t("deleteCard")}
+                              aria-label={`${t("deleteCard")} ${card.word}`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M18 6 6 18" />
+                                <path d="m6 6 12 12" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+
+                        {!isEditing ? (
+                          <div>
+                            <div className={styles.bnBig}>{card.banglaMeaning || "—"}</div>
+                            {card.englishMeaning && (
+                              <div className={styles.metaLine}>{card.englishMeaning}</div>
+                            )}
+                            {card.synonyms.length > 0 && (
+                              <div className={styles.metaLine}>
+                                <strong style={{ color: "var(--primary)" }}>{t("synonymsLabel")}:</strong>{" "}
+                                {card.synonyms.join(", ")}
+                              </div>
+                            )}
+                            {card.antonyms.length > 0 && (
+                              <div className={styles.metaLine}>
+                                <strong style={{ color: "var(--accent)" }}>{t("antonymsLabel")}:</strong>{" "}
+                                {card.antonyms.join(", ")}
+                              </div>
+                            )}
+                            {card.exampleSentence && (
+                              <div className={styles.metaLine} style={{ fontStyle: "italic" }}>
+                                “{card.exampleSentence}”
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className={styles.editGrid}>
+                            <div className="field-group">
+                              <label className="field-label">Word</label>
+                              <input
+                                className="input"
+                                value={card.word}
+                                onChange={(e) => updateCardField(card.id, { word: e.target.value })}
+                              />
+                            </div>
+                            <div className="field-group">
+                              <label className="field-label">{t("banglaLabel")}</label>
+                              <input
+                                className="input bn-text"
+                                value={card.banglaMeaning}
+                                onChange={(e) => updateCardField(card.id, { banglaMeaning: e.target.value })}
+                              />
+                            </div>
+                            <div className="field-group">
+                              <label className="field-label">{t("phoneticLabel")}</label>
+                              <input
+                                className="input mono"
+                                value={card.phonetic}
+                                onChange={(e) => updateCardField(card.id, { phonetic: e.target.value })}
+                              />
+                            </div>
+                            <div className="field-group">
+                              <label className="field-label">{t("posLabel")}</label>
+                              <input
+                                className="input"
+                                value={card.partOfSpeech}
+                                onChange={(e) => updateCardField(card.id, { partOfSpeech: e.target.value })}
+                              />
+                            </div>
+                            <div className="field-group">
+                              <label className="field-label">{t("synonymsLabel")}</label>
+                              <input
+                                className="input"
+                                value={card.synonyms.join(", ")}
+                                onChange={(e) =>
+                                  updateCardField(card.id, {
+                                    synonyms: e.target.value
+                                      .split(",")
+                                      .map((s) => s.trim())
+                                      .filter(Boolean),
+                                  })
+                                }
+                              />
+                            </div>
+                            <div className="field-group">
+                              <label className="field-label">{t("antonymsLabel")}</label>
+                              <input
+                                className="input"
+                                value={card.antonyms.join(", ")}
+                                onChange={(e) =>
+                                  updateCardField(card.id, {
+                                    antonyms: e.target.value
+                                      .split(",")
+                                      .map((s) => s.trim())
+                                      .filter(Boolean),
+                                  })
+                                }
+                              />
+                            </div>
+                            <div className={`field-group ${styles.editFull}`}>
+                              <label className="field-label">{t("englishLabel")}</label>
+                              <input
+                                className="input"
+                                value={card.englishMeaning}
+                                onChange={(e) => updateCardField(card.id, { englishMeaning: e.target.value })}
+                              />
+                            </div>
+                            <div className={`field-group ${styles.editFull}`}>
+                              <label className="field-label">{t("exampleLabel")}</label>
+                              <input
+                                className="input"
+                                value={card.exampleSentence}
+                                onChange={(e) => updateCardField(card.id, { exampleSentence: e.target.value })}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right column: Live A4 Preview */}
+            <aside className={styles.previewSticky}>
+              <div className="paper-card" style={{ padding: 18 }}>
+                <h2 style={{ fontSize: "1.08rem", marginBottom: 12, color: "var(--primary)" }}>
+                  {t("previewTitle")}
+                </h2>
+                <A4Preview cards={studioCards} layout={layout} onLayoutChange={setLayout} />
+              </div>
+            </aside>
+          </div>
+
+          {/* Sticky Action Bar */}
+          <div className={styles.stickyActionBar}>
+            <div>
+              <strong style={{ fontSize: "0.96rem" }}>
+                {studioDeckTitle || t("deckTitlePlaceholder")}
+              </strong>
+              <div style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
+                {studioCards.length} {t("cardsCount")} ·{" "}
+                {livePrice.valid
+                  ? `${t("estimatedFrom")} ৳${livePrice.cardsSubtotalBdt} + ৳${pricingConfig.deliveryInsideDhakaBdt} (${t("insideDhaka")})`
+                  : t("minOrderWarning", { min: pricingConfig.minOrderCards })}
+              </div>
+            </div>
+            <div className={styles.stickyBtns}>
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setStudioCards([])}
+                className="btn btn-primary"
+                disabled={studioCards.length === 0 || pdfDownloading}
+                onClick={() => triggerPdfDownload(layout)}
               >
-                {t("clearDeckBtn")}
+                {pdfDownloading ? "Generating PDF..." : t("downloadPdfBtn")}
               </button>
-            )}
-          </div>
-
-          {studioCards.length === 0 ? (
-            <div className="paper-card-dashed" style={{ padding: 32, textAlign: "center" }}>
-              <h3 style={{ fontSize: "1.1rem", marginBottom: 8 }}>{t("emptyDeckTitle")}</h3>
-              <p style={{ color: "var(--ink-muted)", fontSize: "0.92rem" }}>{t("emptyDeckDesc")}</p>
+              <button
+                type="button"
+                className="btn btn-accent"
+                disabled={studioCards.length === 0}
+                onClick={handleOrderClick}
+              >
+                {t("orderPrintedBtn")}
+                {livePrice.valid ? ` (৳${livePrice.cardsSubtotalBdt}+)` : ""}
+              </button>
             </div>
-          ) : (
-            <div className={styles.cardList}>
-              {studioCards.map((card, idx) => {
-                const isEditing = editingId === card.id;
-                return (
-                  <article key={card.id} className={`paper-card ${styles.flashcardItem}`}>
-                    <div className={styles.cardHeader}>
-                      <div className={styles.wordRow}>
-                        <span className="mono" style={{ fontSize: "0.8rem", color: "var(--ink-subtle)" }}>
-                          #{idx + 1}
-                        </span>
-                        <span className={styles.wordHeading}>{card.word}</span>
-                        {card.phonetic && (
-                          <span className="mono" style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                            {card.phonetic}
-                          </span>
-                        )}
-                        {card.partOfSpeech && (
-                          <span className="badge badge-green">{card.partOfSpeech}</span>
-                        )}
-                        <ExamBadgeChips
-                          word={card.word}
-                          bundle={examBadgesByWord[normalizeBookWord(card.word)]}
-                          onOpen={(w, b) => setModalExamWord({ word: w, bundle: b, card })}
-                        />
-                      </div>
-                      <div className={styles.cardTools}>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => playPronunciation(card)}
-                          title={t("pronounce")}
-                        >
-                          🔊
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => moveCard(idx, -1)}
-                          disabled={idx === 0}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => moveCard(idx, 1)}
-                          disabled={idx === studioCards.length - 1}
-                        >
-                          ↓
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => setEditingId(isEditing ? null : card.id)}
-                        >
-                          {isEditing ? t("doneEdit") : t("editCard")}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          onClick={() => deleteCard(card.id)}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
+          </div>
+        </section>
 
-                    {!isEditing ? (
-                      <div>
-                        <div className={styles.bnBig}>{card.banglaMeaning || "—"}</div>
-                        {card.englishMeaning && (
-                          <div className={styles.metaLine}>{card.englishMeaning}</div>
-                        )}
-                        {card.synonyms.length > 0 && (
-                          <div className={styles.metaLine}>
-                            <strong style={{ color: "var(--primary)" }}>{t("synonymsLabel")}:</strong>{" "}
-                            {card.synonyms.join(", ")}
-                          </div>
-                        )}
-                        {card.antonyms.length > 0 && (
-                          <div className={styles.metaLine}>
-                            <strong style={{ color: "var(--accent)" }}>{t("antonymsLabel")}:</strong>{" "}
-                            {card.antonyms.join(", ")}
-                          </div>
-                        )}
-                        {card.exampleSentence && (
-                          <div className={styles.metaLine} style={{ fontStyle: "italic" }}>
-                            “{card.exampleSentence}”
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className={styles.editGrid}>
-                        <div className="field-group">
-                          <label className="field-label">Word</label>
-                          <input
-                            className="input"
-                            value={card.word}
-                            onChange={(e) => updateCardField(card.id, { word: e.target.value })}
-                          />
-                        </div>
-                        <div className="field-group">
-                          <label className="field-label">{t("banglaLabel")}</label>
-                          <input
-                            className="input bn-text"
-                            value={card.banglaMeaning}
-                            onChange={(e) => updateCardField(card.id, { banglaMeaning: e.target.value })}
-                          />
-                        </div>
-                        <div className="field-group">
-                          <label className="field-label">{t("phoneticLabel")}</label>
-                          <input
-                            className="input mono"
-                            value={card.phonetic}
-                            onChange={(e) => updateCardField(card.id, { phonetic: e.target.value })}
-                          />
-                        </div>
-                        <div className="field-group">
-                          <label className="field-label">{t("posLabel")}</label>
-                          <input
-                            className="input"
-                            value={card.partOfSpeech}
-                            onChange={(e) => updateCardField(card.id, { partOfSpeech: e.target.value })}
-                          />
-                        </div>
-                        <div className="field-group">
-                          <label className="field-label">{t("synonymsLabel")}</label>
-                          <input
-                            className="input"
-                            value={card.synonyms.join(", ")}
-                            onChange={(e) =>
-                              updateCardField(card.id, {
-                                synonyms: e.target.value
-                                  .split(",")
-                                  .map((s) => s.trim())
-                                  .filter(Boolean),
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="field-group">
-                          <label className="field-label">{t("antonymsLabel")}</label>
-                          <input
-                            className="input"
-                            value={card.antonyms.join(", ")}
-                            onChange={(e) =>
-                              updateCardField(card.id, {
-                                antonyms: e.target.value
-                                  .split(",")
-                                  .map((s) => s.trim())
-                                  .filter(Boolean),
-                              })
-                            }
-                          />
-                        </div>
-                        <div className={`field-group ${styles.editFull}`}>
-                          <label className="field-label">{t("englishLabel")}</label>
-                          <input
-                            className="input"
-                            value={card.englishMeaning}
-                            onChange={(e) => updateCardField(card.id, { englishMeaning: e.target.value })}
-                          />
-                        </div>
-                        <div className={`field-group ${styles.editFull}`}>
-                          <label className="field-label">{t("exampleLabel")}</label>
-                          <input
-                            className="input"
-                            value={card.exampleSentence}
-                            onChange={(e) => updateCardField(card.id, { exampleSentence: e.target.value })}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
+        {/* Band 4: 1-Click Ready-Made HSC Packs */}
+        <section className={styles.sectionBlock}>
+          <ReadyPacksSection mode="featured" />
+        </section>
+
+        {/* Band 5A: How EnglishCap Works */}
+        <section id="how-it-works" className={styles.sectionBlock}>
+          <div className={styles.sectionHeaderRow}>
+            <div>
+              <h2 className={styles.sectionTitle}>{t("howItWorksTitle")}</h2>
+              <p className={styles.sectionLead}>{t("homeHowSub")}</p>
             </div>
-          )}
-        </div>
-
-        {/* Right column: Live A4 Preview */}
-        <aside className={styles.previewSticky}>
-          <div className="paper-card" style={{ padding: 18 }}>
-            <h2 style={{ fontSize: "1.08rem", marginBottom: 12, color: "var(--primary)" }}>
-              {t("previewTitle")}
-            </h2>
-            <A4Preview cards={studioCards} layout={layout} onLayoutChange={setLayout} />
           </div>
-        </aside>
+          <div className={styles.stepsGrid}>
+            <div className={`paper-card ${styles.stepCard}`}>
+              <span className={styles.stepNum}>01</span>
+              <h3>{t("step1Title")}</h3>
+              <p>{t("step1Desc")}</p>
+            </div>
+            <div className={`paper-card ${styles.stepCard}`}>
+              <span className={styles.stepNum}>02</span>
+              <h3>{t("step2Title")}</h3>
+              <p>{t("step2Desc")}</p>
+            </div>
+            <div className={`paper-card ${styles.stepCard}`}>
+              <span className={styles.stepNum}>03</span>
+              <h3>{t("step3Title")}</h3>
+              <p>{t("step3Desc")}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Band 5B: Transparent Printed Pricing + Print-Shop Quality Card */}
+        <section id="pricing" className={styles.sectionBlock}>
+          <div className={styles.sectionHeaderRow}>
+            <div>
+              <h2 className={styles.sectionTitle}>{t("pricingTitle")}</h2>
+              <p className={styles.sectionLead}>{t("pricingSubtitle")}</p>
+            </div>
+          </div>
+
+          <div className={styles.pricingGrid}>
+            <div>
+              <div className="paper-card table-wrap">
+                <table className="editorial-table">
+                  <thead>
+                    <tr>
+                      <th>{t("colPack")}</th>
+                      <th>{t("colCards")}</th>
+                      <th>{t("colPrice")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pricingConfig.tiers.map((tier, i) => (
+                      <tr key={i}>
+                        <td style={{ fontWeight: 600 }}>{lang === "bn" ? tier.labelBn : tier.labelEn}</td>
+                        <td className="mono">≤ {tier.maxCards}</td>
+                        <td className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
+                          ৳{tier.priceBdt}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ fontSize: "0.84rem", color: "var(--ink-muted)", marginTop: 10 }}>
+                {t("extraCardNote", {
+                  rate: pricingConfig.extraPerCardBdt,
+                  min: pricingConfig.minOrderCards,
+                })}
+              </p>
+            </div>
+
+            <div className={`paper-card ${styles.craftCard}`}>
+              <h3 className={styles.craftTitle}>{t("homeCraftHeading")}</h3>
+              <ul className={styles.craftList}>
+                {[t("homeCraftPoint1"), t("homeCraftPoint2"), t("homeCraftPoint3")].map((pt, i) => (
+                  <li key={i} className={styles.craftItem}>
+                    <svg className={styles.craftCheck} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className={styles.deliveryStack}>
+                <div className={styles.deliveryPill}>
+                  <span>{t("deliveryInsideDhaka")}</span>
+                  <span className="mono" style={{ color: "var(--primary)" }}>
+                    ৳{pricingConfig.deliveryInsideDhakaBdt}
+                  </span>
+                </div>
+                <div className={styles.deliveryPill}>
+                  <span>{t("deliveryOutsideDhaka")}</span>
+                  <span className="mono" style={{ color: "var(--primary)" }}>
+                    ৳{pricingConfig.deliveryOutsideDhakaBdt}
+                  </span>
+                </div>
+              </div>
+
+              <Link href="/order" className="btn btn-accent" style={{ width: "100%" }}>
+                {t("homeCraftCta")} →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <ExamQuestionModal
+          word={modalExamWord?.word || null}
+          bundle={modalExamWord?.bundle || null}
+          banglaMeaning={modalExamWord?.card.banglaMeaning}
+          synonyms={modalExamWord?.card.synonyms}
+          antonyms={modalExamWord?.card.antonyms}
+          onClose={() => setModalExamWord(null)}
+        />
       </div>
-
-      {/* Sticky Action Bar */}
-      <div className={styles.stickyActionBar}>
-        <div>
-          <strong style={{ fontSize: "0.96rem" }}>
-            {studioDeckTitle || t("deckTitlePlaceholder")}
-          </strong>
-          <div style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-            {studioCards.length} {t("cardsCount")} ·{" "}
-            {livePrice.valid
-              ? `${t("estimatedFrom")} ৳${livePrice.cardsSubtotalBdt} + ৳${pricingConfig.deliveryInsideDhakaBdt} (${t("insideDhaka")})`
-              : t("minOrderWarning", { min: pricingConfig.minOrderCards })}
-          </div>
-        </div>
-        <div className={styles.stickyBtns}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={studioCards.length === 0 || pdfDownloading}
-            onClick={() => triggerPdfDownload(layout)}
-          >
-            {pdfDownloading ? "Generating PDF..." : t("downloadPdfBtn")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-accent"
-            disabled={studioCards.length === 0}
-            onClick={handleOrderClick}
-          >
-            {t("orderPrintedBtn")}
-            {livePrice.valid ? ` (৳${livePrice.cardsSubtotalBdt}+)` : ""}
-          </button>
-        </div>
-      </div>
-
-      {/* 1-Click Ready-Made HSC Packs */}
-      <section className={styles.sectionBlock}>
-        <ReadyPacksSection mode="featured" />
-      </section>
-
-      {/* How It Works */}
-      <section className={styles.sectionBlock}>
-        <h2 className={styles.sectionTitle}>{t("howItWorksTitle")}</h2>
-        <div className={styles.stepsGrid}>
-          <div className={`paper-card ${styles.stepCard}`}>
-            <h3>{t("step1Title")}</h3>
-            <p>{t("step1Desc")}</p>
-          </div>
-          <div className={`paper-card ${styles.stepCard}`}>
-            <h3>{t("step2Title")}</h3>
-            <p>{t("step2Desc")}</p>
-          </div>
-          <div className={`paper-card ${styles.stepCard}`}>
-            <h3>{t("step3Title")}</h3>
-            <p>{t("step3Desc")}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Live Transparent BDT Pricing Table */}
-      <section className={styles.sectionBlock}>
-        <h2 className={styles.sectionTitle}>{t("pricingTitle")}</h2>
-        <p style={{ color: "var(--ink-muted)", marginBottom: 16 }}>{t("pricingSubtitle")}</p>
-        <div className="paper-card table-wrap">
-          <table className="editorial-table">
-            <thead>
-              <tr>
-                <th>{t("colPack")}</th>
-                <th>{t("colCards")}</th>
-                <th>{t("colPrice")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pricingConfig.tiers.map((tier, i) => (
-                <tr key={i}>
-                  <td style={{ fontWeight: 600 }}>{lang === "bn" ? tier.labelBn : tier.labelEn}</td>
-                  <td className="mono">≤ {tier.maxCards}</td>
-                  <td className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
-                    ৳{tier.priceBdt}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p style={{ fontSize: "0.85rem", color: "var(--ink-muted)", marginTop: 10 }}>
-          {t("extraCardNote", {
-            rate: pricingConfig.extraPerCardBdt,
-            min: pricingConfig.minOrderCards,
-          })}
-        </p>
-        <div className={styles.deliveryRow}>
-          <div className={styles.deliveryPill}>
-            <span>{t("deliveryInsideDhaka")}</span>
-            <span className="mono" style={{ color: "var(--primary)" }}>
-              ৳{pricingConfig.deliveryInsideDhakaBdt}
-            </span>
-          </div>
-          <div className={styles.deliveryPill}>
-            <span>{t("deliveryOutsideDhaka")}</span>
-            <span className="mono" style={{ color: "var(--primary)" }}>
-              ৳{pricingConfig.deliveryOutsideDhakaBdt}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <ExamQuestionModal
-        word={modalExamWord?.word || null}
-        bundle={modalExamWord?.bundle || null}
-        banglaMeaning={modalExamWord?.card.banglaMeaning}
-        synonyms={modalExamWord?.card.synonyms}
-        antonyms={modalExamWord?.card.antonyms}
-        onClose={() => setModalExamWord(null)}
-      />
-    </div>
+    </>
   );
 }
