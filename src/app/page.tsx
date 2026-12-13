@@ -7,6 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { A4Preview } from "@/components/A4Preview";
 import { ReadyPacksSection } from "@/components/ReadyPacksSection";
 import { HeroCardShowcase } from "@/components/HeroCardShowcase";
+import { ScrollReveal, AnimatedStatNumber } from "@/components/HomeMotion";
 import {
   ExamBadgeChips,
   ExamQuestionModal,
@@ -319,7 +320,8 @@ export default function StudioHomePage() {
                   className="btn btn-primary btn-lg"
                   onClick={scrollToStudio}
                 >
-                  {t("homeHeroPrimaryCta")} ↓
+                  {t("homeHeroPrimaryCta")}{" "}
+                  <span className={styles.ctaDownArrow} aria-hidden="true">↓</span>
                 </button>
                 <Link
                   href="/packs"
@@ -334,26 +336,35 @@ export default function StudioHomePage() {
                     id="hero-explore-book-link"
                     className={styles.heroTextLink}
                   >
-                    {t("homeHeroBookLink")} →
+                    {t("homeHeroBookLink")}{" "}
+                    <span className={styles.ctaRightArrow} aria-hidden="true">→</span>
                   </Link>
                 )}
               </div>
 
               <div className={styles.heroStatsRow}>
                 <div className={styles.statCell}>
-                  <span className={styles.statVal}>{t("homeStatMcqVal")}</span>
+                  <span className={styles.statVal}>
+                    <AnimatedStatNumber text={t("homeStatMcqVal")} delayMs={360} />
+                  </span>
                   <span className={styles.statLabel}>{t("homeStatMcqLabel")}</span>
                 </div>
                 <div className={styles.statCell}>
-                  <span className={styles.statVal}>{t("homeStatChartsVal")}</span>
+                  <span className={styles.statVal}>
+                    <AnimatedStatNumber text={t("homeStatChartsVal")} delayMs={430} />
+                  </span>
                   <span className={styles.statLabel}>{t("homeStatChartsLabel")}</span>
                 </div>
                 <div className={styles.statCell}>
-                  <span className={styles.statVal}>{t("homeStatBookVal")}</span>
+                  <span className={styles.statVal}>
+                    <AnimatedStatNumber text={t("homeStatBookVal")} delayMs={500} />
+                  </span>
                   <span className={styles.statLabel}>{t("homeStatBookLabel")}</span>
                 </div>
                 <div className={styles.statCell}>
-                  <span className={styles.statVal}>{t("homeStatDeliveryVal")}</span>
+                  <span className={styles.statVal}>
+                    <AnimatedStatNumber text={t("homeStatDeliveryVal")} delayMs={570} />
+                  </span>
                   <span className={styles.statLabel}>{t("homeStatDeliveryLabel")}</span>
                 </div>
               </div>
@@ -367,107 +378,121 @@ export default function StudioHomePage() {
       <div className="container page-shell">
         {/* Band 2: Editorial Study Ecosystem Strip */}
         <section className={styles.ecosystemSection}>
-          <div className={styles.sectionHeaderRow}>
-            <h2 className={styles.sectionTitle}>{t("homeEcosystemHeading")}</h2>
-          </div>
+          <ScrollReveal distance="sm">
+            <div className={styles.sectionHeaderRow}>
+              <h2 className={styles.sectionTitle}>{t("homeEcosystemHeading")}</h2>
+            </div>
+          </ScrollReveal>
 
           <div
             className={`${styles.ecosystemGrid} ${
               ecosystemItems.length <= 2 ? styles.ecosystemGridTwo : ""
             }`}
           >
-            {ecosystemItems.map((item) => (
-              <Link key={item.href} href={item.href} className={styles.ecoCard}>
-                <div className={styles.ecoTop}>
-                  <span className={styles.ecoNum}>{item.num}</span>
-                  <span className={styles.ecoMeta}>{item.meta}</span>
-                </div>
-                <h3 className={styles.ecoTitle}>{item.title}</h3>
-                <p className={styles.ecoDesc}>{item.desc}</p>
-                <span className={styles.ecoCta}>
-                  {item.cta} <span className={styles.ecoArrow} aria-hidden="true">→</span>
-                </span>
-              </Link>
+            {ecosystemItems.map((item, idx) => (
+              <ScrollReveal
+                key={item.href}
+                delayMs={idx * 75}
+                distance="md"
+                className={styles.gridRevealItem}
+              >
+                <Link href={item.href} className={styles.ecoCard}>
+                  <div className={styles.ecoTop}>
+                    <span className={styles.ecoNum}>{item.num}</span>
+                    <span className={styles.ecoMeta}>{item.meta}</span>
+                  </div>
+                  <h3 className={styles.ecoTitle}>{item.title}</h3>
+                  <p className={styles.ecoDesc}>{item.desc}</p>
+                  <span className={styles.ecoCta}>
+                    {item.cta} <span className={styles.ecoArrow} aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              </ScrollReveal>
             ))}
           </div>
         </section>
 
         {/* Band 3: Flashcard Studio & Live A4 Workbench */}
         <section id="studio-workbench" className={styles.studioSection}>
-          <div className={styles.sectionHeaderRow}>
-            <div>
-              <h2 className={styles.sectionTitle}>{t("homeStudioHeading")}</h2>
-              <p className={styles.sectionLead}>{t("homeStudioSub")}</p>
+          <ScrollReveal distance="sm">
+            <div className={styles.sectionHeaderRow}>
+              <div>
+                <h2 className={styles.sectionTitle}>{t("homeStudioHeading")}</h2>
+                <p className={styles.sectionLead}>{t("homeStudioSub")}</p>
+              </div>
+              <span key={studioCards.length} className={styles.studioCountChip}>
+                {studioCards.length} {t("cardsCount")}
+              </span>
             </div>
-            <span className={styles.studioCountChip}>
-              {studioCards.length} {t("cardsCount")}
-            </span>
-          </div>
+          </ScrollReveal>
 
           <div className={styles.studioGrid}>
             {/* Left column: Input + Editable Deck */}
             <div>
-              <div className={`paper-card ${styles.inputCard}`}>
-                <div className={styles.segmentedTrack}>
-                  <button
-                    type="button"
-                    className={`${styles.segmentedBtn} ${
-                      inputMode === "single" ? styles.segmentedBtnActive : ""
-                    }`}
-                    onClick={() => setInputMode("single")}
-                  >
-                    {t("singleWordTab")}
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.segmentedBtn} ${
-                      inputMode === "bulk" ? styles.segmentedBtnActive : ""
-                    }`}
-                    onClick={() => setInputMode("bulk")}
-                  >
-                    {t("bulkListTab")}
-                  </button>
-                </div>
-
-                {inputMode === "single" ? (
-                  <form className={styles.singleRow} onSubmit={handleSingleLookup}>
-                    <input
-                      ref={singleInputRef}
-                      id="studio-single-input"
-                      className="input"
-                      value={singleWord}
-                      onChange={(e) => setSingleWord(e.target.value)}
-                      placeholder={t("singleWordPlaceholder")}
-                      disabled={loadingWords}
-                    />
+              <ScrollReveal distance="sm" delayMs={40}>
+                <div className={`paper-card ${styles.inputCard}`}>
+                  <div className={styles.segmentedTrack}>
                     <button
-                      type="submit"
-                      id="studio-add-btn"
-                      className="btn btn-primary"
-                      disabled={loadingWords || !singleWord.trim()}
+                      type="button"
+                      className={`${styles.segmentedBtn} ${
+                        inputMode === "single" ? styles.segmentedBtnActive : ""
+                      }`}
+                      onClick={() => setInputMode("single")}
                     >
-                      {loadingWords ? t("enriching") : t("addWordBtn")}
+                      {t("singleWordTab")}
                     </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleBulkLookup} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <textarea
-                      className="textarea"
-                      value={bulkText}
-                      onChange={(e) => setBulkText(e.target.value)}
-                      placeholder={t("bulkPlaceholder")}
-                      disabled={loadingWords}
-                    />
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
-                        {bulkText.split(/[\n,;]+/).filter((s) => s.trim()).length} / 60 words
-                      </span>
-                      <button type="submit" className="btn btn-primary" disabled={loadingWords || !bulkText.trim()}>
-                        {loadingWords ? t("enriching") : t("enrichBulkBtn")}
-                      </button>
-                    </div>
-                  </form>
-                )}
+                    <button
+                      type="button"
+                      className={`${styles.segmentedBtn} ${
+                        inputMode === "bulk" ? styles.segmentedBtnActive : ""
+                      }`}
+                      onClick={() => setInputMode("bulk")}
+                    >
+                      {t("bulkListTab")}
+                    </button>
+                  </div>
+
+                  <div key={inputMode} className={styles.modePanel}>
+                    {inputMode === "single" ? (
+                      <form className={styles.singleRow} onSubmit={handleSingleLookup}>
+                        <input
+                          ref={singleInputRef}
+                          id="studio-single-input"
+                          className="input"
+                          value={singleWord}
+                          onChange={(e) => setSingleWord(e.target.value)}
+                          placeholder={t("singleWordPlaceholder")}
+                          disabled={loadingWords}
+                        />
+                        <button
+                          type="submit"
+                          id="studio-add-btn"
+                          className="btn btn-primary"
+                          disabled={loadingWords || !singleWord.trim()}
+                        >
+                          {loadingWords ? t("enriching") : t("addWordBtn")}
+                        </button>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleBulkLookup} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        <textarea
+                          className="textarea"
+                          value={bulkText}
+                          onChange={(e) => setBulkText(e.target.value)}
+                          placeholder={t("bulkPlaceholder")}
+                          disabled={loadingWords}
+                        />
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)" }}>
+                            {bulkText.split(/[\n,;]+/).filter((s) => s.trim()).length} / 60 words
+                          </span>
+                          <button type="submit" className="btn btn-primary" disabled={loadingWords || !bulkText.trim()}>
+                            {loadingWords ? t("enriching") : t("enrichBulkBtn")}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
 
                 <div className={styles.quickChipsRow}>
                   <span className={styles.quickChipsLabel}>{t("homeTryWordsLabel")}</span>
@@ -500,7 +525,8 @@ export default function StudioHomePage() {
                     {statusMsg}
                   </div>
                 )}
-              </div>
+                </div>
+              </ScrollReveal>
 
               <div className={styles.deckBar}>
                 <input
@@ -727,154 +753,173 @@ export default function StudioHomePage() {
 
             {/* Right column: Live A4 Preview & Actions */}
             <aside className={styles.previewSticky}>
-              <div className="paper-card" style={{ padding: 18 }}>
-                <h2 style={{ fontSize: "1.08rem", marginBottom: 12, color: "var(--primary)" }}>
-                  {t("previewTitle")}
-                </h2>
-                <A4Preview cards={studioCards} layout={layout} onLayoutChange={setLayout} />
+              <ScrollReveal distance="sm" delayMs={100}>
+                <div className="paper-card" style={{ padding: 18 }}>
+                  <h2 style={{ fontSize: "1.08rem", marginBottom: 12, color: "var(--primary)" }}>
+                    {t("previewTitle")}
+                  </h2>
+                  <A4Preview cards={studioCards} layout={layout} onLayoutChange={setLayout} />
 
-                <div className={styles.previewActionsFooter}>
-                  <div>
-                    <strong style={{ fontSize: "0.94rem" }}>
-                      {studioDeckTitle || t("deckTitlePlaceholder")}
-                    </strong>
-                    <div style={{ fontSize: "0.82rem", color: "var(--ink-muted)" }}>
-                      {studioCards.length} {t("cardsCount")} ·{" "}
-                      {livePrice.valid
-                        ? `${t("estimatedFrom")} ৳${livePrice.cardsSubtotalBdt} + ৳${pricingConfig.deliveryInsideDhakaBdt} (${t("insideDhaka")})`
-                        : t("minOrderWarning", { min: pricingConfig.minOrderCards })}
+                  <div className={styles.previewActionsFooter}>
+                    <div>
+                      <strong style={{ fontSize: "0.94rem" }}>
+                        {studioDeckTitle || t("deckTitlePlaceholder")}
+                      </strong>
+                      <div style={{ fontSize: "0.82rem", color: "var(--ink-muted)" }}>
+                        {studioCards.length} {t("cardsCount")} ·{" "}
+                        {livePrice.valid
+                          ? `${t("estimatedFrom")} ৳${livePrice.cardsSubtotalBdt} + ৳${pricingConfig.deliveryInsideDhakaBdt} (${t("insideDhaka")})`
+                          : t("minOrderWarning", { min: pricingConfig.minOrderCards })}
+                      </div>
+                    </div>
+                    <div className={styles.previewActionsBtns}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={studioCards.length === 0 || pdfDownloading}
+                        onClick={() => triggerPdfDownload(layout)}
+                      >
+                        {pdfDownloading ? "Generating PDF..." : t("downloadPdfBtn")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-accent btn-sm"
+                        disabled={studioCards.length === 0}
+                        onClick={handleOrderClick}
+                      >
+                        {t("orderPrintedBtn")}
+                        {livePrice.valid ? ` (৳${livePrice.cardsSubtotalBdt}+)` : ""}
+                      </button>
                     </div>
                   </div>
-                  <div className={styles.previewActionsBtns}>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={studioCards.length === 0 || pdfDownloading}
-                      onClick={() => triggerPdfDownload(layout)}
-                    >
-                      {pdfDownloading ? "Generating PDF..." : t("downloadPdfBtn")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-accent btn-sm"
-                      disabled={studioCards.length === 0}
-                      onClick={handleOrderClick}
-                    >
-                      {t("orderPrintedBtn")}
-                      {livePrice.valid ? ` (৳${livePrice.cardsSubtotalBdt}+)` : ""}
-                    </button>
-                  </div>
                 </div>
-              </div>
+              </ScrollReveal>
             </aside>
           </div>
         </section>
 
         {/* Band 4: 1-Click Ready-Made HSC Packs */}
         <section className={styles.sectionBlock}>
-          <ReadyPacksSection mode="featured" />
+          <ScrollReveal distance="sm">
+            <ReadyPacksSection mode="featured" />
+          </ScrollReveal>
         </section>
 
         {/* Band 5A: How EnglishCap Works */}
         <section id="how-it-works" className={styles.sectionBlock}>
-          <div className={styles.sectionHeaderRow}>
-            <div>
-              <h2 className={styles.sectionTitle}>{t("howItWorksTitle")}</h2>
-              <p className={styles.sectionLead}>{t("homeHowSub")}</p>
+          <ScrollReveal distance="sm">
+            <div className={styles.sectionHeaderRow}>
+              <div>
+                <h2 className={styles.sectionTitle}>{t("howItWorksTitle")}</h2>
+                <p className={styles.sectionLead}>{t("homeHowSub")}</p>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
           <div className={styles.stepsGrid}>
-            <div className={`paper-card ${styles.stepCard}`}>
-              <span className={styles.stepNum}>01</span>
-              <h3>{t("step1Title")}</h3>
-              <p>{t("step1Desc")}</p>
-            </div>
-            <div className={`paper-card ${styles.stepCard}`}>
-              <span className={styles.stepNum}>02</span>
-              <h3>{t("step2Title")}</h3>
-              <p>{t("step2Desc")}</p>
-            </div>
-            <div className={`paper-card ${styles.stepCard}`}>
-              <span className={styles.stepNum}>03</span>
-              <h3>{t("step3Title")}</h3>
-              <p>{t("step3Desc")}</p>
-            </div>
+            <ScrollReveal delayMs={0} distance="md" className={styles.gridRevealItem}>
+              <div className={`paper-card ${styles.stepCard}`}>
+                <span className={styles.stepNum}>01</span>
+                <h3>{t("step1Title")}</h3>
+                <p>{t("step1Desc")}</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delayMs={95} distance="md" className={styles.gridRevealItem}>
+              <div className={`paper-card ${styles.stepCard}`}>
+                <span className={styles.stepNum}>02</span>
+                <h3>{t("step2Title")}</h3>
+                <p>{t("step2Desc")}</p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delayMs={190} distance="md" className={styles.gridRevealItem}>
+              <div className={`paper-card ${styles.stepCard}`}>
+                <span className={styles.stepNum}>03</span>
+                <h3>{t("step3Title")}</h3>
+                <p>{t("step3Desc")}</p>
+              </div>
+            </ScrollReveal>
           </div>
         </section>
 
         {/* Band 5B: Transparent Printed Pricing + Print-Shop Quality Card */}
         <section id="pricing" className={styles.sectionBlock}>
-          <div className={styles.sectionHeaderRow}>
-            <div>
-              <h2 className={styles.sectionTitle}>{t("pricingTitle")}</h2>
-              <p className={styles.sectionLead}>{t("pricingSubtitle")}</p>
+          <ScrollReveal distance="sm">
+            <div className={styles.sectionHeaderRow}>
+              <div>
+                <h2 className={styles.sectionTitle}>{t("pricingTitle")}</h2>
+                <p className={styles.sectionLead}>{t("pricingSubtitle")}</p>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           <div className={styles.pricingGrid}>
-            <div>
-              <div className="paper-card table-wrap">
-                <table className="editorial-table">
-                  <thead>
-                    <tr>
-                      <th>{t("colPack")}</th>
-                      <th>{t("colCards")}</th>
-                      <th>{t("colPrice")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pricingConfig.tiers.map((tier, i) => (
-                      <tr key={i}>
-                        <td style={{ fontWeight: 600 }}>{lang === "bn" ? tier.labelBn : tier.labelEn}</td>
-                        <td className="mono">≤ {tier.maxCards}</td>
-                        <td className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
-                          ৳{tier.priceBdt}
-                        </td>
+            <ScrollReveal distance="md" delayMs={0}>
+              <div>
+                <div className="paper-card table-wrap">
+                  <table className="editorial-table">
+                    <thead>
+                      <tr>
+                        <th>{t("colPack")}</th>
+                        <th>{t("colCards")}</th>
+                        <th>{t("colPrice")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p style={{ fontSize: "0.84rem", color: "var(--ink-muted)", marginTop: 10 }}>
-                {t("extraCardNote", {
-                  rate: pricingConfig.extraPerCardBdt,
-                  min: pricingConfig.minOrderCards,
-                })}
-              </p>
-            </div>
-
-            <div className={`paper-card ${styles.craftCard}`}>
-              <h3 className={styles.craftTitle}>{t("homeCraftHeading")}</h3>
-              <ul className={styles.craftList}>
-                {[t("homeCraftPoint1"), t("homeCraftPoint2"), t("homeCraftPoint3")].map((pt, i) => (
-                  <li key={i} className={styles.craftItem}>
-                    <svg className={styles.craftCheck} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className={styles.deliveryStack}>
-                <div className={styles.deliveryPill}>
-                  <span>{t("deliveryInsideDhaka")}</span>
-                  <span className="mono" style={{ color: "var(--primary)" }}>
-                    ৳{pricingConfig.deliveryInsideDhakaBdt}
-                  </span>
+                    </thead>
+                    <tbody>
+                      {pricingConfig.tiers.map((tier, i) => (
+                        <tr key={i}>
+                          <td style={{ fontWeight: 600 }}>{lang === "bn" ? tier.labelBn : tier.labelEn}</td>
+                          <td className="mono">≤ {tier.maxCards}</td>
+                          <td className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
+                            ৳{tier.priceBdt}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div className={styles.deliveryPill}>
-                  <span>{t("deliveryOutsideDhaka")}</span>
-                  <span className="mono" style={{ color: "var(--primary)" }}>
-                    ৳{pricingConfig.deliveryOutsideDhakaBdt}
-                  </span>
-                </div>
+                <p style={{ fontSize: "0.84rem", color: "var(--ink-muted)", marginTop: 10 }}>
+                  {t("extraCardNote", {
+                    rate: pricingConfig.extraPerCardBdt,
+                    min: pricingConfig.minOrderCards,
+                  })}
+                </p>
               </div>
+            </ScrollReveal>
 
-              <Link href="/order" className="btn btn-accent" style={{ width: "100%" }}>
-                {t("homeCraftCta")} →
-              </Link>
-            </div>
+            <ScrollReveal distance="md" delayMs={110} className={styles.gridRevealItem}>
+              <div className={`paper-card ${styles.craftCard}`}>
+                <h3 className={styles.craftTitle}>{t("homeCraftHeading")}</h3>
+                <ul className={styles.craftList}>
+                  {[t("homeCraftPoint1"), t("homeCraftPoint2"), t("homeCraftPoint3")].map((pt, i) => (
+                    <li key={i} className={styles.craftItem}>
+                      <svg className={styles.craftCheck} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className={styles.deliveryStack}>
+                  <div className={styles.deliveryPill}>
+                    <span>{t("deliveryInsideDhaka")}</span>
+                    <span className="mono" style={{ color: "var(--primary)" }}>
+                      ৳{pricingConfig.deliveryInsideDhakaBdt}
+                    </span>
+                  </div>
+                  <div className={styles.deliveryPill}>
+                    <span>{t("deliveryOutsideDhaka")}</span>
+                    <span className="mono" style={{ color: "var(--primary)" }}>
+                      ৳{pricingConfig.deliveryOutsideDhakaBdt}
+                    </span>
+                  </div>
+                </div>
+
+                <Link href="/order" className="btn btn-accent" style={{ width: "100%" }}>
+                  {t("homeCraftCta")}{" "}
+                  <span className={styles.ctaRightArrow} aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </ScrollReveal>
           </div>
         </section>
 

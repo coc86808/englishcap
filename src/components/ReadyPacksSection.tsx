@@ -196,7 +196,7 @@ export function ReadyPacksSection({ mode }: ReadyPacksSectionProps) {
         </div>
       ) : (
         <div className={mode === "featured" ? styles.gridFeatured : styles.gridFull}>
-          {visiblePacks.map((pack) => {
+          {visiblePacks.map((pack, idx) => {
             const isPackBusy = loadingKey?.startsWith(`${pack.slug}:`) ?? false;
             const badgeClass =
               pack.category === "BOARD_EXAM"
@@ -207,7 +207,12 @@ export function ReadyPacksSection({ mode }: ReadyPacksSectionProps) {
             const remainingCount = Math.max(0, pack.cardCount - pack.sampleWords.length);
 
             return (
-              <article key={pack.slug} className={`paper-card ${styles.packCard}`} id={`pack-${pack.slug}`}>
+              <article
+                key={pack.slug}
+                className={`paper-card ${styles.packCard}`}
+                id={`pack-${pack.slug}`}
+                style={{ "--pack-idx": Math.min(idx, 5) } as React.CSSProperties}
+              >
                 <div className={styles.packTop}>
                   <span className={badgeClass}>
                     {lang === "bn" ? pack.badgeBn : pack.badgeEn}

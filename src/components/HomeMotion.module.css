@@ -1,0 +1,39 @@
+.reveal {
+  will-change: opacity, transform;
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+
+.reveal[data-reveal="hidden"][data-distance="sm"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+.reveal[data-reveal="hidden"][data-distance="md"] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+
+.reveal[data-reveal="visible"],
+.reveal[data-reveal="idle"] {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+.statNumber {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal[data-reveal="hidden"][data-distance="sm"],
+  .reveal[data-reveal="hidden"][data-distance="md"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}

@@ -3,11 +3,19 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  animation: heroShowcaseIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
 }
 
 .stackShell {
   position: relative;
   padding: 10px 6px 12px;
+  animation: heroCardFloat 5.8s ease-in-out 0.9s infinite;
+}
+
+.stackPaused,
+.stackShell:hover,
+.stackShell:focus-within {
+  animation-play-state: paused;
 }
 
 .backLayer,
@@ -17,6 +25,7 @@
   border-radius: 18px;
   pointer-events: none;
   border: 1px solid var(--border);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
 }
 
 .backLayer {
@@ -31,10 +40,31 @@
   opacity: 0.86;
 }
 
+.stackShell:hover .backLayer {
+  transform: rotate(-3.4deg) translate(-11px, 10px) scale(0.985);
+  opacity: 0.82;
+}
+
+.stackShell:hover .midLayer {
+  transform: rotate(2.6deg) translate(10px, 6px) scale(0.995);
+  opacity: 0.94;
+}
+
 .stage {
   position: relative;
   z-index: 2;
   perspective: 1200px;
+}
+
+.tiltPlane {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.18s ease-out;
+}
+
+.cardDealWrap {
+  transform-style: preserve-3d;
+  animation: heroCardDeal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cardButton {
@@ -46,6 +76,7 @@
   cursor: pointer;
   text-align: left;
   outline: none;
+  transform-style: preserve-3d;
 }
 
 .cardButton:focus-visible .face {
@@ -78,6 +109,29 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow: hidden;
+}
+
+.faceSheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    rgba(255, 255, 255, 0.16),
+    transparent 60%
+  );
+}
+
+.stage:hover .faceSheen {
+  opacity: 1;
+}
+
+:global(html[data-theme="dark"]) .stage:hover .faceSheen {
+  opacity: 0.45;
 }
 
 .faceBack {
@@ -186,6 +240,14 @@
   color: var(--primary);
 }
 
+.flipCue svg {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cardButton:hover .flipCue svg {
+  transform: rotate(180deg);
+}
+
 .backBody {
   display: flex;
   flex-direction: column;
@@ -251,15 +313,17 @@
 }
 
 .tabBtn {
+  position: relative;
+  overflow: hidden;
   border: none;
   background: transparent;
-  padding: 6px 11px;
+  padding: 6px 11px 8px;
   border-radius: var(--radius-sm);
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--ink-muted);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .tabBtn:hover {
@@ -272,6 +336,64 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+.tabProgress {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--primary);
+  opacity: 0.55;
+  transform-origin: left center;
+  animation: tabProgressFill 6.5s linear forwards;
+}
+
+.tabProgressPaused {
+  animation-play-state: paused;
+}
+
+@keyframes heroShowcaseIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes heroCardFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes heroCardDeal {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 8px, 0) scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tabProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (max-width: 600px) {
   .stackShell {
     padding: 8px 10px 10px;
@@ -279,6 +401,12 @@
   .backLayer,
   .midLayer {
     inset: 10px 10px 12px;
+  }
+  .stackShell:hover .backLayer {
+    transform: rotate(-2.2deg) translate(-6px, 7px) scale(0.98);
+  }
+  .stackShell:hover .midLayer {
+    transform: rotate(1.6deg) translate(6px, 4px) scale(0.99);
   }
   .cardInner {
     min-height: 298px;
@@ -288,5 +416,31 @@
   }
   .controlsRow {
     justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap,
+  .stackShell,
+  .cardDealWrap,
+  .tabProgress {
+    animation: none !important;
+  }
+  .tiltPlane {
+    transform: none !important;
+    transition: none !important;
+  }
+  .backLayer,
+  .midLayer,
+  .cardInner,
+  .flipCue svg,
+  .faceSheen {
+    transition: none !important;
+  }
+  .faceSheen {
+    display: none;
+  }
+  .tabProgress {
+    display: none;
   }
 }

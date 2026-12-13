@@ -30,6 +30,7 @@
   font-weight: 600;
   color: var(--ink-muted);
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .layoutTabActive {
@@ -75,6 +76,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  animation: sheetFadeIn 0.22s ease-out;
 }
 
 .foldStrip {
@@ -118,6 +120,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  animation: sheetFadeIn 0.22s ease-out;
 }
 
 .duplexCard {
@@ -198,6 +201,17 @@
   color: var(--ink-muted);
 }
 
+@keyframes sheetFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (max-width: 600px) {
   .foldStrip {
     grid-template-columns: 1fr;
@@ -206,5 +220,15 @@
     border-left: none;
     border-top: 1.5px dotted var(--accent);
     height: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layoutTab {
+    transition: none !important;
+  }
+  .foldStack,
+  .duplexGrid {
+    animation: none !important;
   }
 }
