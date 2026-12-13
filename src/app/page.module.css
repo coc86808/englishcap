@@ -248,11 +248,23 @@
   border-radius: 999px;
 }
 
+.heroGrid > *,
+.studioGrid > *,
+.pricingGrid > * {
+  min-width: 0;
+}
+
 .studioGrid {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 24px;
   align-items: start;
+}
+
+.inputCard,
+.deckBar {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .inputCard {
@@ -635,6 +647,8 @@
     min-width: 160px;
   }
   .quickChipsRow {
+    max-width: 100%;
+    min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
