@@ -96,11 +96,8 @@
   transform: rotateY(180deg);
 }
 
-.face {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+.face,
+.gateCard {
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
   border-radius: 18px;
@@ -110,6 +107,18 @@
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.gateCard {
+  position: relative;
+  min-height: 318px;
 }
 
 .faceSheen {
@@ -208,20 +217,6 @@
   color: var(--ink);
 }
 
-.ipaLine {
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
-  color: var(--ink-muted);
-}
-
-.posLine {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--primary);
-  text-transform: lowercase;
-  letter-spacing: 0.04em;
-}
-
 .faceBottom {
   display: flex;
   justify-content: space-between;
@@ -295,62 +290,103 @@
   line-height: 1.4;
 }
 
+/* Auth Gate Card Content */
+.gateCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 14px 4px;
+}
+
+.gateIconWrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--bg-sage);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gateTitle {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.28;
+}
+
+.gateDesc {
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.48;
+  max-width: 340px;
+}
+
+.gateActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.gateBackBtn {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.gateBackBtn:hover {
+  text-decoration: underline;
+}
+
+/* Controls Row */
 .controlsRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+  min-height: 36px;
 }
 
-.tabs {
+.navGroup {
   display: inline-flex;
-  background: var(--bg-paper-tint);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 3px;
-  gap: 3px;
+  align-items: center;
+  gap: 8px;
 }
 
-.tabBtn {
-  position: relative;
-  overflow: hidden;
-  border: none;
-  background: transparent;
-  padding: 6px 11px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-
-.tabBtn:hover {
-  color: var(--ink);
-}
-
-.tabBtnActive {
+.navBtn {
+  border: 1px solid var(--border-strong);
   background: var(--bg-card);
+  color: var(--ink);
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.navBtn:hover:not(:disabled) {
+  background: var(--bg-sage);
+  border-color: var(--primary-border);
   color: var(--primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
 }
 
-.tabProgress {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 2px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--primary);
-  opacity: 0.55;
-  transform-origin: left center;
-  animation: tabProgressFill 6.5s linear forwards;
-}
-
-.tabProgressPaused {
-  animation-play-state: paused;
+.navBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 @keyframes heroShowcaseIn {
@@ -385,15 +421,6 @@
   }
 }
 
-@keyframes tabProgressFill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @media (max-width: 600px) {
   .stackShell {
     padding: 8px 10px 10px;
@@ -408,10 +435,12 @@
   .stackShell:hover .midLayer {
     transform: rotate(1.6deg) translate(6px, 4px) scale(0.99);
   }
-  .cardInner {
+  .cardInner,
+  .gateCard {
     min-height: 298px;
   }
-  .face {
+  .face,
+  .gateCard {
     padding: 18px 18px;
   }
   .controlsRow {
@@ -422,8 +451,7 @@
 @media (prefers-reduced-motion: reduce) {
   .wrap,
   .stackShell,
-  .cardDealWrap,
-  .tabProgress {
+  .cardDealWrap {
     animation: none !important;
   }
   .tiltPlane {
@@ -434,13 +462,11 @@
   .midLayer,
   .cardInner,
   .flipCue svg,
-  .faceSheen {
+  .faceSheen,
+  .navBtn {
     transition: none !important;
   }
   .faceSheen {
-    display: none;
-  }
-  .tabProgress {
     display: none;
   }
 }

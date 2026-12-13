@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { BrandLogo } from "./BrandLogo";
 import styles from "./AuthModal.module.css";
 
 export function AuthModal() {
-  const { authModalOpen, closeAuthModal, handleAuthSuccess, t } = useApp();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const { authModalOpen, authModalMode, closeAuthModal, handleAuthSuccess, t } = useApp();
+  const [mode, setMode] = useState<"login" | "register">(authModalMode);
   const [identifier, setIdentifier] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,6 +15,13 @@ export function AuthModal() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (authModalOpen) {
+      setMode(authModalMode);
+      setError("");
+    }
+  }, [authModalOpen, authModalMode]);
 
   if (!authModalOpen) return null;
 

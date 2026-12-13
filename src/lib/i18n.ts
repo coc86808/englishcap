@@ -271,6 +271,15 @@ export const TRANSLATIONS = {
     mobNavPacks: "Packs",
     bookChangeLesson: "Change Lesson",
     bookLessonsTitle: "Units & Lessons",
+    homeCardPrevBtn: "Prev",
+    homeCardNextBtn: "Next",
+    homeCardGateBadge: "10 Free Words Explored",
+    homeCardGateTitle: "Sign in or sign up to see more words",
+    homeCardGateDesc:
+      "You've viewed all 10 free preview flashcards. Sign in or create a free account to unlock more exam words, save decks, and download A4 PDFs.",
+    homeCardGateSignIn: "Sign In",
+    homeCardGateSignUp: "Sign Up Free",
+    homeCardGateBack: "Back to cards",
   },
   bn: {
     brand: "EnglishCap",
@@ -542,6 +551,15 @@ export const TRANSLATIONS = {
     mobNavPacks: "প্যাক",
     bookChangeLesson: "লেসন পরিবর্তন",
     bookLessonsTitle: "ইউনিট ও লেসন",
+    homeCardPrevBtn: "পূর্ববর্তী",
+    homeCardNextBtn: "পরবর্তী",
+    homeCardGateBadge: "১০টি ফ্রি শব্দ দেখা সম্পন্ন",
+    homeCardGateTitle: "আরও শব্দ দেখতে লগইন বা সাইন আপ করুন",
+    homeCardGateDesc:
+      "আপনি ১০টি ফ্রি ফ্ল্যাশকার্ড দেখেছেন। আরও পরীক্ষার শব্দ দেখতে, ডেক সেভ করতে এবং ফ্রি A4 PDF ডাউনলোড করতে লগইন বা ফ্রি অ্যাকাউন্ট তৈরি করুন।",
+    homeCardGateSignIn: "লগইন করুন",
+    homeCardGateSignUp: "ফ্রি সাইন আপ",
+    homeCardGateBack: "কার্ডে ফিরে যান",
   },
 } as const;
 

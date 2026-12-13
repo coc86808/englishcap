@@ -38,7 +38,8 @@ interface AppContextValue {
   addCardsToStudio: (cards: Omit<ClientFlashcard, "id">[]) => void;
   loadPackIntoStudio: (title: string, cards: Omit<ClientFlashcard, "id">[]) => ClientFlashcard[];
   authModalOpen: boolean;
-  openAuthModal: (pending?: PendingAuthAction | null) => void;
+  authModalMode: "login" | "register";
+  openAuthModal: (pending?: PendingAuthAction | null, initialMode?: "login" | "register") => void;
   closeAuthModal: () => void;
   handleAuthSuccess: (loggedInUser: ClientUser) => Promise<void>;
   triggerPdfDownload: (layout: PrintLayout, cardsOverride?: ClientFlashcard[], titleOverride?: string) => Promise<void>;
@@ -60,6 +61,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<"login" | "register">("login");
   const [pendingAction, setPendingAction] = useState<PendingAuthAction | null>(null);
   const [pdfDownloading, setPdfDownloading] = useState(false);
 
@@ -214,10 +216,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const openAuthModal = useCallback((pending: PendingAuthAction | null = null) => {
-    setPendingAction(pending);
-    setAuthModalOpen(true);
-  }, []);
+  const openAuthModal = useCallback(
+    (pending: PendingAuthAction | null = null, initialMode: "login" | "register" = "login") => {
+      setAuthModalMode(initialMode);
+      setPendingAction(pending);
+      setAuthModalOpen(true);
+    },
+    []
+  );
 
   const closeAuthModal = useCallback(() => {
     setAuthModalOpen(false);
@@ -330,6 +336,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addCardsToStudio,
         loadPackIntoStudio,
         authModalOpen,
+        authModalMode,
         openAuthModal,
         closeAuthModal,
         handleAuthSuccess,
