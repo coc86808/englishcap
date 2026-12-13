@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -11,33 +11,68 @@ export function Header() {
   const pathname = usePathname();
   const { lang, setLang, theme, toggleTheme, t, user, logout, settings, openAuthModal } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    setMobileOpen(false);
+    setAccountOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen && !accountOpen) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setAccountOpen(false);
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen]);
+  }, [mobileOpen, accountOpen]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    function onMouseDown(e: MouseEvent) {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onMouseDown);
+    return () => document.removeEventListener("mousedown", onMouseDown);
+  }, [accountOpen]);
 
   const showBook = Boolean(settings?.bookPublished || user?.role === "ADMIN");
 
-  const navItems = [
+  const primaryNavItems = [
     { href: "/", label: t("navStudio") },
     { href: "/packs", label: t("navPacks") },
     { href: "/study", label: t("navStudy") },
-    ...(user ? [{ href: "/decks", label: t("navDecks") }] : []),
-    { href: "/order", label: t("navOrder") },
-    ...(user ? [{ href: "/orders", label: t("navOrders") }] : []),
     ...(showBook
       ? [
           { href: "/book", label: t("navBook") },
           { href: "/board-questions", label: t("navBoardQ") },
         ]
       : []),
-    ...(user?.role === "ADMIN" ? [{ href: "/admin", label: t("navAdmin") }] : []),
+    { href: "/order", label: t("navOrder") },
   ];
+
+  const accountNavItems = user
+    ? [
+        { href: "/profile", label: t("navProfile") },
+        { href: "/decks", label: t("navDecks") },
+        { href: "/orders", label: t("navOrders") },
+        ...(user.role === "ADMIN" ? [{ href: "/admin", label: t("navAdmin") }] : []),
+      ]
+    : [];
+
+  const isAccountRoute =
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/decks") ||
+    pathname.startsWith("/orders") ||
+    pathname.startsWith("/admin");
+
+  const userInitial = user?.name ? user.name.trim().charAt(0).toUpperCase() : "U";
 
   return (
     <header className={styles.header}>
@@ -51,7 +86,7 @@ export function Header() {
         </Link>
 
         <nav className={styles.nav} aria-label="Primary">
-          {navItems.map((item) => {
+          {primaryNavItems.map((item) => {
             const active =
               item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
@@ -105,21 +140,84 @@ export function Header() {
           </div>
 
           {user ? (
-            <>
-              <Link
-                href="/profile"
-                className={`${styles.userChip} ${pathname.startsWith("/profile") ? styles.userChipActive : ""}`}
-                title={`${user.name} (${user.email}) — ${t("navProfile")}`}
+            <div ref={accountRef} className={styles.accountWrap}>
+              <button
+                type="button"
+                id="header-account-btn"
+                className={`${styles.userChip} ${isAccountRoute || accountOpen ? styles.userChipActive : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                onClick={() => {
+                  setAccountOpen((o) => !o);
+                  setMobileOpen(false);
+                }}
+                title={`${user.name} (${user.email})`}
               >
-                <span className={styles.userAvatar}>
-                  {user.name ? user.name.trim().charAt(0).toUpperCase() : "U"}
-                </span>
+                <span className={styles.userAvatar}>{userInitial}</span>
                 <span className={styles.userNameText}>{user.name}</span>
-              </Link>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>
-                {t("navSignOut")}
+                <svg
+                  className={`${styles.chevron} ${accountOpen ? styles.chevronOpen : ""}`}
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
               </button>
-            </>
+
+              {accountOpen && (
+                <div className={styles.accountMenu} role="menu" aria-label="Account menu">
+                  <div className={styles.accountMenuHeader}>
+                    <div className={styles.accountMenuTitleRow}>
+                      <span className={styles.accountMenuName}>{user.name}</span>
+                      {user.role === "ADMIN" && (
+                        <span className={styles.roleBadge}>ADMIN</span>
+                      )}
+                    </div>
+                    <div className={styles.accountMenuEmail}>{user.email}</div>
+                  </div>
+
+                  {accountNavItems.map((item) => {
+                    const active = pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        role="menuitem"
+                        className={`${styles.accountMenuItem} ${active ? styles.accountMenuItemActive : ""}`}
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <span>{item.label}</span>
+                        <span aria-hidden="true" style={{ fontSize: "0.78rem", opacity: 0.7 }}>
+                          →
+                        </span>
+                      </Link>
+                    );
+                  })}
+
+                  <div className={styles.accountMenuDivider} />
+
+                  <button
+                    type="button"
+                    id="header-signout-btn"
+                    role="menuitem"
+                    className={styles.accountSignOutBtn}
+                    onClick={() => {
+                      setAccountOpen(false);
+                      logout();
+                    }}
+                  >
+                    {t("navSignOut")}
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <button
               type="button"
@@ -133,7 +231,10 @@ export function Header() {
           <button
             type="button"
             className={styles.menuBtn}
-            onClick={() => setMobileOpen((o) => !o)}
+            onClick={() => {
+              setMobileOpen((o) => !o);
+              setAccountOpen(false);
+            }}
             aria-label="Toggle Menu"
             aria-expanded={mobileOpen}
           >
@@ -150,9 +251,7 @@ export function Header() {
             onClick={() => setMobileOpen(false)}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-              <span className={styles.userAvatar}>
-                {user.name ? user.name.trim().charAt(0).toUpperCase() : "U"}
-              </span>
+              <span className={styles.userAvatar}>{userInitial}</span>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {user.name}
@@ -168,7 +267,7 @@ export function Header() {
           </Link>
         )}
 
-        {navItems.map((item) => {
+        {primaryNavItems.map((item) => {
           const active =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           return (
@@ -183,6 +282,38 @@ export function Header() {
             </Link>
           );
         })}
+
+        {user && (
+          <>
+            <div className={styles.mobileDivider} />
+            {accountNavItems
+              .filter((item) => item.href !== "/profile")
+              .map((item) => {
+                const active = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`${styles.mobileNavLink} ${active ? styles.navLinkActive : ""}`}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <span>{item.label}</span>
+                    <span aria-hidden="true" style={{ color: "var(--ink-subtle)" }}>›</span>
+                  </Link>
+                );
+              })}
+            <button
+              type="button"
+              className={styles.mobileSignOutBtn}
+              onClick={() => {
+                setMobileOpen(false);
+                logout();
+              }}
+            >
+              {t("navSignOut")}
+            </button>
+          </>
+        )}
       </div>
     </header>
   );
