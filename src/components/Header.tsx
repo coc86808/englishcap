@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -11,6 +11,15 @@ export function Header() {
   const pathname = usePathname();
   const { lang, setLang, theme, toggleTheme, t, user, logout, settings, openAuthModal } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   const showBook = Boolean(settings?.bookPublished || user?.role === "ADMIN");
 
@@ -126,6 +135,7 @@ export function Header() {
             className={styles.menuBtn}
             onClick={() => setMobileOpen((o) => !o)}
             aria-label="Toggle Menu"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? "✕" : "☰"}
           </button>
@@ -133,19 +143,46 @@ export function Header() {
       </div>
 
       <div className={`${styles.mobileNav} ${mobileOpen ? styles.mobileNavOpen : ""}`}>
-        {[
-          ...navItems,
-          ...(user ? [{ href: "/profile", label: t("navProfile") }] : []),
-        ].map((item) => (
+        {user && (
           <Link
-            key={item.href}
-            href={item.href}
-            className={`${styles.navLink} ${pathname === item.href ? styles.navLinkActive : ""}`}
+            href="/profile"
+            className={styles.mobileUserCard}
             onClick={() => setMobileOpen(false)}
           >
-            {item.label}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+              <span className={styles.userAvatar}>
+                {user.name ? user.name.trim().charAt(0).toUpperCase() : "U"}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {user.name}
+                </div>
+                <div style={{ fontSize: "0.76rem", color: "var(--ink-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {user.email}
+                </div>
+              </div>
+            </div>
+            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--primary)", flexShrink: 0 }}>
+              {t("navProfile")} →
+            </span>
           </Link>
-        ))}
+        )}
+
+        {navItems.map((item) => {
+          const active =
+            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`${styles.mobileNavLink} ${active ? styles.navLinkActive : ""}`}
+              onClick={() => setMobileOpen(false)}
+            >
+              <span>{item.label}</span>
+              <span aria-hidden="true" style={{ color: "var(--ink-subtle)" }}>›</span>
+            </Link>
+          );
+        })}
       </div>
     </header>
   );

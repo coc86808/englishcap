@@ -620,6 +620,9 @@
 }
 
 @media (max-width: 600px) {
+  .heroBand {
+    padding: 22px 0 28px;
+  }
   .ecosystemGrid,
   .ecosystemGridTwo {
     grid-template-columns: 1fr;
@@ -630,5 +633,19 @@
   .heroCtas .btn {
     flex: 1;
     min-width: 160px;
+  }
+  .quickChipsRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .quickChipsLabel,
+  .quickChipBtn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .previewActionsBtns {
+    flex-direction: column;
   }
 }

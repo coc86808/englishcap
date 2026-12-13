@@ -1,0 +1,17 @@
+{
+  "name": "EnglishCap (ইংলিশক্যাপ) — HSC & Admission Study Desk",
+  "short_name": "EnglishCap",
+  "description": "Bilingual HSC & University Admission flashcards, interactive textbook, question bank, and printable A4 PDFs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F3",
+  "theme_color": "#14532D",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

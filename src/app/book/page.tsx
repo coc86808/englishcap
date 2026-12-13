@@ -72,6 +72,7 @@ export default function InteractiveBookPage() {
   const [admissionQuestions, setAdmissionQuestions] = useState<AdmissionQuestionLinkRecord[]>([]);
   const [search, setSearch] = useState("");
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [mobileLessonsOpen, setMobileLessonsOpen] = useState(false);
 
   // Word drawer state
   const [drawerWord, setDrawerWord] = useState<string | null>(null);
@@ -82,6 +83,15 @@ export default function InteractiveBookPage() {
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [addedToast, setAddedToast] = useState("");
   const [addingAll, setAddingAll] = useState(false);
+
+  useEffect(() => {
+    if (!mobileLessonsOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileLessonsOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileLessonsOpen]);
 
   useEffect(() => {
     fetch("/api/book", { cache: "no-store" })
@@ -287,35 +297,81 @@ export default function InteractiveBookPage() {
           No textbook units have been imported yet. Use /admin/book to add units and lessons.
         </div>
       ) : (
-        <div className={styles.layout}>
-          <aside className={`paper-card ${styles.sidebar}`}>
-            <input
-              className="input"
-              style={{ marginBottom: 14 }}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search units or lessons..."
-            />
-            {filteredUnits.map((unit) => (
-              <div key={unit.id} className={styles.unitBlock}>
-                <div className={styles.unitTitle}>
-                  Unit {unit.unitNumber}: {unit.titleEn}
-                </div>
-                {unit.lessons.map((lesson) => (
+        <>
+          <div className={styles.mobileLessonBar}>
+            <button
+              type="button"
+              id="mobile-lesson-picker-btn"
+              className={styles.mobileLessonTrigger}
+              onClick={() => setMobileLessonsOpen(true)}
+            >
+              <span className={styles.mobileLessonCurrent}>
+                {activeLesson
+                  ? `Lesson ${activeLesson.lessonNumber}: ${activeLesson.titleEn}`
+                  : t("bookLessonsTitle")}
+              </span>
+              <span className="badge badge-green" style={{ flexShrink: 0 }}>
+                {t("bookChangeLesson")} ▾
+              </span>
+            </button>
+          </div>
+
+          <div className={styles.layout}>
+            <div
+              className={`${styles.sidebarBackdrop} ${
+                mobileLessonsOpen ? styles.sidebarBackdropOpen : ""
+              }`}
+              onClick={() => setMobileLessonsOpen(false)}
+            >
+              <aside
+                className={`paper-card ${styles.sidebar}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className={styles.mobileSheetHeader}>
+                  <strong style={{ fontSize: "1rem", color: "var(--ink)" }}>
+                    {t("bookLessonsTitle")}
+                  </strong>
                   <button
-                    key={lesson.id}
                     type="button"
-                    className={`${styles.lessonBtn} ${
-                      selectedLessonId === lesson.id ? styles.lessonBtnActive : ""
-                    }`}
-                    onClick={() => setSelectedLessonId(lesson.id)}
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setMobileLessonsOpen(false)}
+                    aria-label="Close lessons list"
                   >
-                    Lesson {lesson.lessonNumber}: {lesson.titleEn}
+                    ✕
                   </button>
+                </div>
+                <input
+                  className="input"
+                  style={{ marginBottom: 14 }}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search units or lessons..."
+                />
+                {filteredUnits.map((unit) => (
+                  <div key={unit.id} className={styles.unitBlock}>
+                    <div className={styles.unitTitle}>
+                      Unit {unit.unitNumber}: {unit.titleEn}
+                    </div>
+                    {unit.lessons.map((lesson) => (
+                      <button
+                        key={lesson.id}
+                        type="button"
+                        className={`${styles.lessonBtn} ${
+                          selectedLessonId === lesson.id ? styles.lessonBtnActive : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedLessonId(lesson.id);
+                          setMobileLessonsOpen(false);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        Lesson {lesson.lessonNumber}: {lesson.titleEn}
+                      </button>
+                    ))}
+                  </div>
                 ))}
-              </div>
-            ))}
-          </aside>
+              </aside>
+            </div>
 
           <article className={`paper-card ${styles.readerCard}`}>
             {activeLesson ? (
@@ -450,6 +506,7 @@ export default function InteractiveBookPage() {
             )}
           </article>
         </div>
+        </>
       )}
 
       {/* Non-disruptive Side Drawer / Bottom Sheet */}

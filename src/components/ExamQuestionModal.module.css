@@ -159,6 +159,15 @@
 }
 
 @media (max-width: 640px) {
+  .modalBackdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modalCard {
+    border-radius: 18px 18px 0 0;
+    max-height: 86vh;
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  }
   .miniOpts {
     grid-template-columns: 1fr;
   }

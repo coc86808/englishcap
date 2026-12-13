@@ -266,6 +266,19 @@
     grid-template-columns: 1fr;
   }
   .secondaryActions {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .secondaryActions .btn {
+    font-size: 0.76rem;
+    padding: 6px;
+  }
+  .modalBackdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modalCard {
+    border-radius: 18px 18px 0 0;
+    max-height: 86vh;
   }
 }

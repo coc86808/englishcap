@@ -264,6 +264,13 @@ export const TRANSLATIONS = {
     homeCraftPoint2: "Pre-cut pocket flashcards or free Cut-and-Fold / Duplex A4 PDFs",
     homeCraftPoint3: "Cash on Delivery, bKash, Nagad & Rocket across all 64 districts",
     homeCraftCta: "Start Printed Order",
+    mobNavStudio: "Studio",
+    mobNavBook: "Book",
+    mobNavStudy: "Study",
+    mobNavQBank: "QBank",
+    mobNavPacks: "Packs",
+    bookChangeLesson: "Change Lesson",
+    bookLessonsTitle: "Units & Lessons",
   },
   bn: {
     brand: "EnglishCap",
@@ -528,6 +535,13 @@ export const TRANSLATIONS = {
     homeCraftPoint2: "ফ্রি কাট-অ্যান্ড-ফোল্ড / ডুপ্লেক্স A4 PDF অথবা প্রি-কাট প্রিন্টেড কার্ড",
     homeCraftPoint3: "সারা দেশের ৬৪ জেলায় ক্যাশ অন ডেলিভারি, বিকাশ, নগদ ও রকেট সুবিধা",
     homeCraftCta: "প্রিন্ট অর্ডার শুরু করুন",
+    mobNavStudio: "স্টুডিও",
+    mobNavBook: "বই",
+    mobNavStudy: "স্টাডি",
+    mobNavQBank: "প্রশ্ন",
+    mobNavPacks: "প্যাক",
+    bookChangeLesson: "লেসন পরিবর্তন",
+    bookLessonsTitle: "ইউনিট ও লেসন",
   },
 } as const;
 

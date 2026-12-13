@@ -308,7 +308,43 @@
 }
 
 @media (max-width: 720px) {
+  .modeTabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    gap: 6px;
+  }
+  .modeTabBtn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.84rem;
+    padding: 8px 12px;
+  }
+  .topicPills,
+  .chartSubTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .topicPill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .controlsRow > * {
+    max-width: 100% !important;
+    width: 100%;
+  }
+  .mcqCard {
+    padding: 15px;
+  }
   .optionsGrid {
     grid-template-columns: 1fr;
+  }
+  .optionBtn {
+    min-height: 44px;
+    font-size: 0.9rem;
   }
 }

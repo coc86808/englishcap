@@ -425,11 +425,17 @@
   .setupGrid,
   .configRow,
   .optionsGrid,
-  .breakdownGrid,
-  .rateRow {
+  .breakdownGrid {
     grid-template-columns: 1fr;
   }
+  .rateRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
   .flipCard {
-    min-height: 330px;
+    min-height: 280px;
+  }
+  .cardFace {
+    padding: 18px 16px;
   }
 }

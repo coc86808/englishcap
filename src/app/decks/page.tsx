@@ -158,7 +158,7 @@ export default function DecksPage() {
           </button>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: 16 }}>
           {decks.map((deck) => {
             const isExpanded = Boolean(expandedDeckIds[deck.id]);
             const visibleCards = isExpanded ? deck.cards : deck.cards.slice(0, 8);
