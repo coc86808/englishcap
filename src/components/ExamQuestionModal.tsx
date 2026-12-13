@@ -311,29 +311,44 @@ export function ExamQuestionModal({
             <h4 style={{ fontSize: "0.95rem", color: "var(--danger)" }}>
               Matching HSC Board Questions ({bundle.boardMatches.length})
             </h4>
-            {bundle.boardMatches.map((m, idx) => (
-              <div key={`${m.questionId}-${idx}`} className={`${styles.cardBlock} ${styles.cardBlockBoard}`}>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <span className="badge badge-danger">{m.boardLabel}</span>
-                  <span className="badge badge-accent">
-                    ({m.letter}) Asked: {m.askType}
-                  </span>
-                  {m.answer && <span className="badge badge-green">Ans: {m.answer}</span>}
+            {bundle.boardMatches.map((m, idx) => {
+              const hscHref = `/board-questions?tab=hsc&hscQ=${encodeURIComponent(
+                m.questionId
+              )}&word=${encodeURIComponent(m.targetWord || word)}&letter=${encodeURIComponent(
+                m.letter
+              )}`;
+              return (
+                <div key={`${m.questionId}-${idx}`} className={`${styles.cardBlock} ${styles.cardBlockBoard}`}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <Link
+                      href={hscHref}
+                      onClick={onClose}
+                      className="badge badge-danger"
+                      style={{ cursor: "pointer", textDecoration: "none" }}
+                      title={`Open ${m.boardLabel} in HSC Board Questions`}
+                    >
+                      {m.boardLabel} ↗
+                    </Link>
+                    <span className="badge badge-accent">
+                      ({m.letter}) Asked: {m.askType}
+                    </span>
+                    {m.answer && <span className="badge badge-green">Ans: {m.answer}</span>}
+                  </div>
+                  <p style={{ fontSize: "0.86rem", color: "var(--ink-muted)", lineHeight: 1.6 }}>
+                    <HighlightedText
+                      text={m.passageText}
+                      terms={[m.targetWord, ...(m.answer ? m.answer.split(/[,;/]/).map((s) => s.trim()) : [])]}
+                      primaryWord={word}
+                    />
+                  </p>
+                  <div className={styles.actionRow}>
+                    <Link href={hscHref} onClick={onClose} className="btn btn-secondary btn-sm">
+                      {t("openInQuestionBank")}
+                    </Link>
+                  </div>
                 </div>
-                <p style={{ fontSize: "0.86rem", color: "var(--ink-muted)", lineHeight: 1.6 }}>
-                  <HighlightedText
-                    text={m.passageText}
-                    terms={[m.targetWord, ...(m.answer ? m.answer.split(/[,;/]/).map((s) => s.trim()) : [])]}
-                    primaryWord={word}
-                  />
-                </p>
-                <div className={styles.actionRow}>
-                  <Link href="/board-questions?tab=hsc" className="btn btn-secondary btn-sm">
-                    {t("openInQuestionBank")}
-                  </Link>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

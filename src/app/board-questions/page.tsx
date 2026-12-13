@@ -4,8 +4,9 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
-import { AdmissionOption, BoardQuestionRecord } from "@/lib/bookLinkerPure";
+import { AdmissionOption, BoardQuestionRecord, normalizeBookWord } from "@/lib/bookLinkerPure";
 import { extractPrepositionChartHint } from "@/lib/connectionHighlight";
+import { HighlightedText } from "@/components/ExamQuestionModal";
 import {
   AdmissionListSkeleton,
   BoardQuestionsSkeleton,
@@ -121,16 +122,20 @@ function BoardQuestionsContent() {
   const searchParams = useSearchParams();
 
   const paramTab = searchParams.get("tab");
+  const paramHscQ = searchParams.get("hscQ") || "";
   const initialTab: "hsc" | "admission" | "charts" =
     paramTab === "charts"
       ? "charts"
-      : paramTab === "admission" || Boolean(searchParams.get("q"))
-        ? "admission"
-        : "hsc";
+      : paramTab === "hsc" || Boolean(paramHscQ)
+        ? "hsc"
+        : paramTab === "admission" || Boolean(searchParams.get("q"))
+          ? "admission"
+          : "hsc";
 
   const initialTopic = searchParams.get("topic") || "ALL";
   const initialFocusId = searchParams.get("q") || "";
   const initialWord = searchParams.get("word") || "";
+  const initialLetter = searchParams.get("letter") || "";
   const initialFrom = searchParams.get("from") || "";
   const initialChartType = parseChartParam(searchParams.get("chart"));
   const initialChartHighlight = searchParams.get("highlight") || "";
@@ -143,6 +148,9 @@ function BoardQuestionsContent() {
   const [hscQuestions, setHscQuestions] = useState<BoardQuestionRecord[]>([]);
   const [boardFilter, setBoardFilter] = useState("ALL");
   const [hscSearch, setHscSearch] = useState("");
+  const [hscFocusId, setHscFocusId] = useState(paramHscQ);
+  const [hscFocusWord, setHscFocusWord] = useState(paramHscQ ? initialWord : "");
+  const [hscFocusLetter, setHscFocusLetter] = useState(paramHscQ ? initialLetter : "");
   const [addingBoardId, setAddingBoardId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
 
@@ -197,13 +205,16 @@ function BoardQuestionsContent() {
   const spotlightRef = useRef<HTMLDivElement | null>(null);
   const topListRef = useRef<HTMLDivElement | null>(null);
   const highlightRowRef = useRef<HTMLTableRowElement | null>(null);
+  const hscFocusRef = useRef<HTMLDivElement | null>(null);
 
   // Sync URL parameters when user jumps via Link
   useEffect(() => {
     const pTab = searchParams.get("tab");
+    const pHscQ = searchParams.get("hscQ") || "";
     const pQ = searchParams.get("q") || "";
     const pTopic = searchParams.get("topic");
     const pWord = searchParams.get("word") || "";
+    const pLetter = searchParams.get("letter") || "";
     const pFrom = searchParams.get("from") || "";
     const pChart = searchParams.get("chart");
     const pHighlight = searchParams.get("highlight") || "";
@@ -214,10 +225,18 @@ function BoardQuestionsContent() {
       setChartPart("ALL");
       setChartHighlight(pHighlight);
       setFromSource(pFrom);
+    } else if (pTab === "hsc" || pHscQ) {
+      setActiveTab("hsc");
+      if (pHscQ) {
+        setHscFocusId(pHscQ);
+        setHscFocusWord(pWord);
+        setHscFocusLetter(pLetter);
+        setFromSource(pFrom);
+        setBoardFilter("ALL");
+        setHscSearch("");
+      }
     } else if (pTab === "admission" || pQ) {
       setActiveTab("admission");
-    } else if (pTab === "hsc") {
-      setActiveTab("hsc");
     }
 
     if (pQ) {
@@ -364,6 +383,22 @@ function BoardQuestionsContent() {
       return true;
     });
   }, [hscQuestions, boardFilter, hscSearch]);
+
+  const focusedHscQuestion = useMemo(() => {
+    if (!hscFocusId) return null;
+    const low = hscFocusId.toLowerCase();
+    return (
+      hscQuestions.find((q) => q.id === hscFocusId || q.boardLabel.toLowerCase() === low) || null
+    );
+  }, [hscQuestions, hscFocusId]);
+
+  useEffect(() => {
+    if (activeTab !== "hsc" || loading || !focusedHscQuestion) return;
+    const timer = setTimeout(() => {
+      hscFocusRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [activeTab, loading, focusedHscQuestion]);
 
   const quizStats = useMemo(() => {
     const vals = Object.values(selectedAnswers);
@@ -514,6 +549,35 @@ function BoardQuestionsContent() {
 
       {activeTab === "hsc" ? (
         <>
+          {focusedHscQuestion && (
+            <div className={styles.hscFocusBanner}>
+              <span>
+                Showing HSC Board Question:{" "}
+                <strong>{focusedHscQuestion.boardLabel}</strong>
+                {hscFocusWord ? ` · Word: “${hscFocusWord}”` : ""}
+                {hscFocusLetter ? ` (${hscFocusLetter})` : ""}
+              </span>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                {fromSource === "book" && (
+                  <Link href="/book" className="btn btn-secondary btn-sm">
+                    {t("backToHscBook")}
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setHscFocusId("");
+                    setHscFocusWord("");
+                    setHscFocusLetter("");
+                  }}
+                >
+                  ✕ Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className={styles.controlsRow}>
             <input
               className="input"
@@ -542,35 +606,76 @@ function BoardQuestionsContent() {
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {filteredHsc.map((q) => (
-                <div key={q.id} className="paper-card" style={{ padding: 22 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <span className="badge badge-danger">{q.boardLabel}</span>
-                      <span className="badge">{q.items.length} words</span>
+              {filteredHsc.map((q) => {
+                const isFocused = Boolean(
+                  focusedHscQuestion && q.id === focusedHscQuestion.id
+                );
+                return (
+                  <div
+                    key={q.id}
+                    id={`hsc-q-${q.id}`}
+                    ref={isFocused ? hscFocusRef : undefined}
+                    data-hsc-focused={isFocused ? "true" : undefined}
+                    className={`paper-card ${isFocused ? styles.hscCardFocused : ""}`}
+                    style={{ padding: 22 }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        <span className="badge badge-danger">{q.boardLabel}</span>
+                        <span className="badge">{q.items.length} words</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={addingBoardId === q.id}
+                        onClick={() => addQuestionWords(q)}
+                      >
+                        {addingBoardId === q.id ? "Adding..." : `+ Add All ${q.items.length} Words to Flashcards`}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={addingBoardId === q.id}
-                      onClick={() => addQuestionWords(q)}
-                    >
-                      {addingBoardId === q.id ? "Adding..." : `+ Add All ${q.items.length} Words to Flashcards`}
-                    </button>
-                  </div>
 
-                  <p style={{ fontSize: "0.96rem", lineHeight: 1.75, marginBottom: 14 }}>{q.passageText}</p>
+                    <p style={{ fontSize: "0.96rem", lineHeight: 1.75, marginBottom: 14 }}>
+                      {isFocused && hscFocusWord ? (
+                        <HighlightedText
+                          text={q.passageText}
+                          terms={[hscFocusWord]}
+                          primaryWord={hscFocusWord}
+                        />
+                      ) : (
+                        q.passageText
+                      )}
+                    </p>
 
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {q.items.map((it, idx) => (
-                      <span key={idx} className="badge badge-accent">
-                        ({it.letter}) {it.word} · {it.askType}
-                        {it.answer ? ` → ${it.answer}` : ""}
-                      </span>
-                    ))}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {q.items.map((it, idx) => {
+                        const isFocusedItem =
+                          isFocused &&
+                          (Boolean(
+                            hscFocusLetter &&
+                              it.letter.toLowerCase() === hscFocusLetter.toLowerCase()
+                          ) ||
+                            Boolean(
+                              hscFocusWord &&
+                                normalizeBookWord(it.word) === normalizeBookWord(hscFocusWord)
+                            ));
+                        return (
+                          <span
+                            key={idx}
+                            className={
+                              isFocusedItem
+                                ? `badge ${styles.hscItemHighlight}`
+                                : "badge badge-accent"
+                            }
+                          >
+                            ({it.letter}) {it.word} · {it.askType}
+                            {it.answer ? ` → ${it.answer}` : ""}
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </>

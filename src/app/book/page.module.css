@@ -282,6 +282,18 @@
   align-items: center;
 }
 
+.badgeLink {
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+
+.badgeLink:hover {
+  transform: translateY(-1px);
+  border-color: var(--danger);
+  filter: brightness(0.96);
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;

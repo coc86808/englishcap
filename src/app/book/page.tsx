@@ -628,27 +628,45 @@ export default function InteractiveBookPage() {
                 <h4 style={{ fontSize: "0.95rem", color: "var(--danger)" }}>
                   Matching HSC Board Questions ({drawerBoardMatches.length})
                 </h4>
-                {drawerBoardMatches.map((m, idx) => (
-                  <div key={idx} className={styles.bqCard}>
-                    <div style={{ display: "flex", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                      <span className="badge badge-danger">{m.boardLabel}</span>
-                      <span className="badge badge-accent">
-                        ({m.letter}) Asked: {m.askType}
-                      </span>
-                      {m.answer && <span className="badge badge-green">Ans: {m.answer}</span>}
+                {drawerBoardMatches.map((m, idx) => {
+                  const hscHref = `/board-questions?tab=hsc&hscQ=${encodeURIComponent(
+                    m.questionId
+                  )}&word=${encodeURIComponent(m.targetWord || drawerWord)}&letter=${encodeURIComponent(
+                    m.letter
+                  )}&from=book`;
+                  return (
+                    <div key={idx} className={styles.bqCard}>
+                      <div style={{ display: "flex", gap: 8, marginBottom: 6, flexWrap: "wrap", alignItems: "center" }}>
+                        <Link
+                          href={hscHref}
+                          className={`badge badge-danger ${styles.badgeLink}`}
+                          title={`Open ${m.boardLabel} in HSC Board Questions`}
+                        >
+                          {m.boardLabel} ↗
+                        </Link>
+                        <span className="badge badge-accent">
+                          ({m.letter}) Asked: {m.askType}
+                        </span>
+                        {m.answer && <span className="badge badge-green">Ans: {m.answer}</span>}
+                      </div>
+                      <p style={{ fontSize: "0.85rem", color: "var(--ink-muted)", lineHeight: 1.55 }}>
+                        <HighlightedText
+                          text={m.passageText}
+                          terms={[
+                            m.targetWord,
+                            ...(m.answer ? m.answer.split(/[,;/]/).map((s) => s.trim()) : []),
+                          ]}
+                          primaryWord={drawerWord}
+                        />
+                      </p>
+                      <div className={styles.drawerActions} style={{ marginTop: 8 }}>
+                        <Link href={hscHref} className="btn btn-secondary btn-sm">
+                          {t("openInQuestionBank")}
+                        </Link>
+                      </div>
                     </div>
-                    <p style={{ fontSize: "0.85rem", color: "var(--ink-muted)", lineHeight: 1.55 }}>
-                      <HighlightedText
-                        text={m.passageText}
-                        terms={[
-                          m.targetWord,
-                          ...(m.answer ? m.answer.split(/[,;/]/).map((s) => s.trim()) : []),
-                        ]}
-                        primaryWord={drawerWord}
-                      />
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
