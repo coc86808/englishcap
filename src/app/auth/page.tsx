@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -46,6 +47,15 @@ export default function AuthPage() {
   return (
     <div className="container page-shell" style={{ maxWidth: 480 }}>
       <div className="paper-card" style={{ padding: 28 }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <BrandLogo size={26} />
+          <span style={{ fontWeight: 800, fontSize: "1.02rem", color: "var(--primary)", letterSpacing: "-0.02em" }}>
+            EnglishCap
+          </span>
+          <span className="bn-text" style={{ fontWeight: 700, fontSize: "0.86rem", color: "var(--accent)" }}>
+            ইংলিশক্যাপ
+          </span>
+        </div>
         <h1 style={{ fontSize: "1.45rem", marginBottom: 16 }}>{t("authModalTitle")}</h1>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 18 }}>

@@ -439,9 +439,9 @@ select {
 
 .footer-brand-row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 6px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .footer-brand-en {

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { BrandLogo } from "./BrandLogo";
 import styles from "./Header.module.css";
 
 export function Header() {
@@ -33,8 +34,11 @@ export function Header() {
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandEn}>EnglishCap</span>
-          <span className={styles.brandBn}>ইংলিশক্যাপ</span>
+          <BrandLogo size={32} className={styles.brandMark} />
+          <span className={styles.brandText}>
+            <span className={styles.brandEn}>EnglishCap</span>
+            <span className={styles.brandBn}>ইংলিশক্যাপ</span>
+          </span>
         </Link>
 
         <nav className={styles.nav} aria-label="Primary">

@@ -1,6 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#14532D" />
-  <rect x="6" y="6" width="52" height="52" rx="10" stroke="#BBD8C5" stroke-opacity="0.35" stroke-width="1.5" />
-  <path d="M21 19h22v6.5H28.5v5.5H40v6.2H28.5v5.8H43.5V49H21V19Z" fill="#FAF8F3" />
-  <circle cx="47" cy="19" r="3.5" fill="#F08A4B" />
+  <defs>
+    <linearGradient id="ec-crest-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E6F3F" />
+      <stop offset="100%" stop-color="#114224" />
+    </linearGradient>
+    <linearGradient id="ec-tassel-grad" x1="32" y1="22" x2="50" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4A261" />
+      <stop offset="100%" stop-color="#D96B27" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#ec-crest-bg)" />
+  <rect x="5.5" y="5.5" width="53" height="53" rx="11.5" stroke="#FAF8F3" stroke-opacity="0.18" stroke-width="1.25" />
+  <path d="M32 13.5 L51.5 22.5 L32 31.5 L12.5 22.5 Z" fill="#FAF8F3" />
+  <path d="M20.5 27.8 V34.6 C20.5 37.6 25.6 39.8 32 39.8 C38.4 39.8 43.5 37.6 43.5 34.6 V27.8 L32 33.1 L20.5 27.8 Z" fill="#DDF0E4" />
+  <circle cx="32" cy="22.5" r="2.2" fill="#D96B27" />
+  <path d="M32 22.5 L47.2 26.2 V34.8" stroke="url(#ec-tassel-grad)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M47.2 33.8 C45.4 35.6 45.2 37.6 47.2 39.2 C49.2 37.6 49 35.6 47.2 33.8 Z" fill="#F08A4B" />
+  <path d="M15.5 42.6 C21.5 41.2 27.4 42.8 32 46.2 C36.6 42.8 42.5 41.2 48.5 42.6" stroke="#FAF8F3" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M19.5 48.2 C24.2 47.2 28.4 48.4 32 51 C35.6 48.4 39.8 47.2 44.5 48.2" stroke="#8CE0AB" stroke-width="2.1" stroke-linecap="round" />
 </svg>

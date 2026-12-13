@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { ClientFlashcard } from "@/lib/types";
+import { BrandLogo } from "./BrandLogo";
 import styles from "./HeroCardShowcase.module.css";
 
 interface SampleCardItem {
@@ -108,7 +109,8 @@ export function HeroCardShowcase({ onAddWord }: HeroCardShowcaseProps) {
               <div className={styles.face}>
                 <div className={styles.faceTop}>
                   <span className={styles.deckStamp}>
-                    EnglishCap · 0{activeIdx + 1}/0{SAMPLE_CARDS.length}
+                    <BrandLogo size={18} />
+                    <span>EnglishCap · 0{activeIdx + 1}/0{SAMPLE_CARDS.length}</span>
                   </span>
                   <span className={tagClass}>{current.examTag}</span>
                 </div>
@@ -147,7 +149,8 @@ export function HeroCardShowcase({ onAddWord }: HeroCardShowcaseProps) {
               <div className={`${styles.face} ${styles.faceBack}`}>
                 <div className={styles.faceTop}>
                   <span className={styles.deckStamp}>
-                    EnglishCap · {current.card.word}
+                    <BrandLogo size={18} />
+                    <span>EnglishCap · {current.card.word}</span>
                   </span>
                   <span className={tagClass}>{current.examTag}</span>
                 </div>

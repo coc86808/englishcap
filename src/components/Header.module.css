@@ -17,13 +17,29 @@
 
 .brand {
   display: flex;
-  align-items: baseline;
-  gap: 7px;
+  align-items: center;
+  gap: 9px;
   flex-shrink: 0;
 }
 
+.brandMark {
+  width: 32px;
+  height: 32px;
+  transition: transform 0.18s ease;
+}
+
+.brand:hover .brandMark {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.brandText {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
 .brandEn {
-  font-size: 1.22rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: var(--primary);
   letter-spacing: -0.02em;
@@ -31,7 +47,7 @@
 
 .brandBn {
   font-family: var(--font-bn);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--accent);
 }
@@ -39,14 +55,14 @@
 .nav {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
 .navLink {
-  padding: 6px 9px;
+  padding: 6px 8px;
   border-radius: var(--radius-sm);
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -199,8 +215,15 @@
     gap: 8px;
     min-height: 58px;
   }
+  .brand {
+    gap: 6px;
+  }
+  .brandMark {
+    width: 26px;
+    height: 26px;
+  }
   .brandEn {
-    font-size: 1.08rem;
+    font-size: 1.02rem;
   }
   .brandBn {
     display: none;

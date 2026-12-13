@@ -16,6 +16,7 @@ import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
 import { Header } from "@/components/Header";
 import { AuthModal } from "@/components/AuthModal";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export const metadata: Metadata = {
   title: "EnglishCap (ইংলিশক্যাপ) — HSC Vocabulary Flashcards & A4 Printable PDFs",
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="footer-grid">
                 <div className="footer-brand">
                   <div className="footer-brand-row">
+                    <BrandLogo size={34} />
                     <strong className="footer-brand-en">EnglishCap</strong>
                     <span className="bn-text footer-brand-bn">ইংলিশক্যাপ</span>
                   </div>

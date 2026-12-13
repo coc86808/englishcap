@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useApp } from "@/context/AppContext";
+import { BrandLogo } from "./BrandLogo";
 import styles from "./AuthModal.module.css";
 
 export function AuthModal() {
@@ -51,7 +52,18 @@ export function AuthModal() {
     <div className={styles.backdrop} role="dialog" aria-modal="true">
       <div className={styles.modal}>
         <div className={styles.topRow}>
-          <h2 className={styles.title}>{t("authModalTitle")}</h2>
+          <div>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
+              <BrandLogo size={24} />
+              <span style={{ fontWeight: 800, fontSize: "0.95rem", color: "var(--primary)", letterSpacing: "-0.02em" }}>
+                EnglishCap
+              </span>
+              <span className="bn-text" style={{ fontWeight: 700, fontSize: "0.82rem", color: "var(--accent)" }}>
+                ইংলিশক্যাপ
+              </span>
+            </div>
+            <h2 className={styles.title}>{t("authModalTitle")}</h2>
+          </div>
           <button type="button" className={styles.closeBtn} onClick={closeAuthModal} aria-label="Close">
             ✕
           </button>
