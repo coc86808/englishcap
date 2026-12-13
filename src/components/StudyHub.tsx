@@ -886,14 +886,6 @@ export function StudyHub() {
 
                 <div className={styles.wordStage}>
                   <h2 className={styles.wordDisplay}>{currentQuestion.word.word}</h2>
-                  {currentQuestion.word.phonetic && (
-                    <span className="mono" style={{ color: "var(--ink-muted)", fontSize: "0.92rem" }}>
-                      {currentQuestion.word.phonetic}
-                    </span>
-                  )}
-                  {currentQuestion.word.partOfSpeech && (
-                    <span className="badge">{currentQuestion.word.partOfSpeech}</span>
-                  )}
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -1276,19 +1268,9 @@ export function StudyHub() {
                     </div>
 
                     <div className={styles.cardFrontMain}>
-                      {activeFlashcard.partOfSpeech && (
-                        <span className="badge badge-green" style={{ marginBottom: 10 }}>
-                          {activeFlashcard.partOfSpeech}
-                        </span>
-                      )}
                       <h2 style={{ fontSize: "clamp(2rem, 4vw, 2.75rem)", fontWeight: 800, color: "var(--ink)" }}>
                         {activeFlashcard.word}
                       </h2>
-                      {activeFlashcard.phonetic && (
-                        <div className="mono" style={{ color: "var(--ink-muted)", fontSize: "1rem", marginTop: 4 }}>
-                          {activeFlashcard.phonetic}
-                        </div>
-                      )}
                       <div style={{ marginTop: 14 }}>
                         <button
                           type="button"

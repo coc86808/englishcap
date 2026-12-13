@@ -471,12 +471,6 @@ export default function InteractiveBookPage() {
               <WordDrawerSkeleton />
             ) : drawerLookup ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {drawerLookup.phonetic && (
-                  <div className="mono" style={{ fontSize: "0.86rem", color: "var(--ink-muted)" }}>
-                    {drawerLookup.phonetic}{" "}
-                    {drawerLookup.partOfSpeech && `· ${drawerLookup.partOfSpeech}`}
-                  </div>
-                )}
                 <div className="bn-text" style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--primary)" }}>
                   {drawerLookup.banglaMeaning || "—"}
                 </div>

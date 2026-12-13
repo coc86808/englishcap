@@ -117,8 +117,6 @@ export function HeroCardShowcase({ onAddWord }: HeroCardShowcaseProps) {
 
                 <div className={styles.frontCenter}>
                   <div className={styles.wordMain}>{current.card.word}</div>
-                  <div className={styles.ipaLine}>{current.card.phonetic}</div>
-                  <div className={styles.posLine}>{current.card.partOfSpeech}</div>
                 </div>
 
                 <div className={styles.faceBottom}>
@@ -175,7 +173,7 @@ export function HeroCardShowcase({ onAddWord }: HeroCardShowcaseProps) {
 
                 <div className={styles.faceBottom}>
                   <span className="mono" style={{ fontSize: "0.72rem" }}>
-                    {current.card.partOfSpeech}
+                    0{activeIdx + 1} / 0{SAMPLE_CARDS.length}
                   </span>
                   <span className={styles.flipCue}>{t("homeCardFrontHint")} ↺</span>
                 </div>

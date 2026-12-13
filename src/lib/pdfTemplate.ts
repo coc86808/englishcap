@@ -214,8 +214,6 @@ function buildEmbeddedFontCss(): string {
 }
 
 function renderCardFrontInner(card: PdfFlashcard, index: number): string {
-  const pos = card.partOfSpeech ? `<span class="pos-badge">${escapeHtml(card.partOfSpeech)}</span>` : "";
-  const ipa = card.phonetic ? `<div class="ipa">${escapeHtml(card.phonetic)}</div>` : "";
   return `
     <div class="card-top">
       <span class="brand-mark">EnglishCap</span>
@@ -223,8 +221,6 @@ function renderCardFrontInner(card: PdfFlashcard, index: number): string {
     </div>
     <div class="front-center">
       <div class="word-title">${escapeHtml(card.word)}</div>
-      ${ipa}
-      ${pos}
     </div>
     <div class="card-foot-hint">ইংলিশক্যাপ · HSC Vocabulary</div>
   `;

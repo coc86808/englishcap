@@ -467,28 +467,23 @@
   top: 82px;
 }
 
-.stickyActionBar {
-  position: sticky;
-  bottom: 14px;
-  z-index: 30;
-  margin-top: 26px;
-  padding: 14px 20px;
-  background: var(--sticky-bar-bg);
-  backdrop-filter: blur(10px);
-  border: 1.5px solid var(--primary-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-elevated);
+.previewActionsFooter {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.stickyBtns {
+.previewActionsBtns {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+}
+
+.previewActionsBtns .btn {
+  flex: 1;
 }
 
 /* Bands 4 & 5 */
@@ -635,14 +630,5 @@
   .heroCtas .btn {
     flex: 1;
     min-width: 160px;
-  }
-  .stickyActionBar {
-    padding: 12px 14px;
-  }
-  .stickyBtns {
-    width: 100%;
-  }
-  .stickyBtns .btn {
-    flex: 1;
   }
 }

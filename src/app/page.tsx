@@ -562,14 +562,6 @@ export default function StudioHomePage() {
                           <div className={styles.wordRow}>
                             <span className={styles.indexPill}>#{idx + 1}</span>
                             <span className={styles.wordHeading}>{card.word}</span>
-                            {card.phonetic && (
-                              <span className="mono" style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                                {card.phonetic}
-                              </span>
-                            )}
-                            {card.partOfSpeech && (
-                              <span className="badge badge-green">{card.partOfSpeech}</span>
-                            )}
                             <ExamBadgeChips
                               word={card.word}
                               bundle={examBadgesByWord[normalizeBookWord(card.word)]}
@@ -679,22 +671,6 @@ export default function StudioHomePage() {
                               />
                             </div>
                             <div className="field-group">
-                              <label className="field-label">{t("phoneticLabel")}</label>
-                              <input
-                                className="input mono"
-                                value={card.phonetic}
-                                onChange={(e) => updateCardField(card.id, { phonetic: e.target.value })}
-                              />
-                            </div>
-                            <div className="field-group">
-                              <label className="field-label">{t("posLabel")}</label>
-                              <input
-                                className="input"
-                                value={card.partOfSpeech}
-                                onChange={(e) => updateCardField(card.id, { partOfSpeech: e.target.value })}
-                              />
-                            </div>
-                            <div className="field-group">
                               <label className="field-label">{t("synonymsLabel")}</label>
                               <input
                                 className="input"
@@ -749,49 +725,48 @@ export default function StudioHomePage() {
               )}
             </div>
 
-            {/* Right column: Live A4 Preview */}
+            {/* Right column: Live A4 Preview & Actions */}
             <aside className={styles.previewSticky}>
               <div className="paper-card" style={{ padding: 18 }}>
                 <h2 style={{ fontSize: "1.08rem", marginBottom: 12, color: "var(--primary)" }}>
                   {t("previewTitle")}
                 </h2>
                 <A4Preview cards={studioCards} layout={layout} onLayoutChange={setLayout} />
+
+                <div className={styles.previewActionsFooter}>
+                  <div>
+                    <strong style={{ fontSize: "0.94rem" }}>
+                      {studioDeckTitle || t("deckTitlePlaceholder")}
+                    </strong>
+                    <div style={{ fontSize: "0.82rem", color: "var(--ink-muted)" }}>
+                      {studioCards.length} {t("cardsCount")} ·{" "}
+                      {livePrice.valid
+                        ? `${t("estimatedFrom")} ৳${livePrice.cardsSubtotalBdt} + ৳${pricingConfig.deliveryInsideDhakaBdt} (${t("insideDhaka")})`
+                        : t("minOrderWarning", { min: pricingConfig.minOrderCards })}
+                    </div>
+                  </div>
+                  <div className={styles.previewActionsBtns}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={studioCards.length === 0 || pdfDownloading}
+                      onClick={() => triggerPdfDownload(layout)}
+                    >
+                      {pdfDownloading ? "Generating PDF..." : t("downloadPdfBtn")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-accent btn-sm"
+                      disabled={studioCards.length === 0}
+                      onClick={handleOrderClick}
+                    >
+                      {t("orderPrintedBtn")}
+                      {livePrice.valid ? ` (৳${livePrice.cardsSubtotalBdt}+)` : ""}
+                    </button>
+                  </div>
+                </div>
               </div>
             </aside>
-          </div>
-
-          {/* Sticky Action Bar */}
-          <div className={styles.stickyActionBar}>
-            <div>
-              <strong style={{ fontSize: "0.96rem" }}>
-                {studioDeckTitle || t("deckTitlePlaceholder")}
-              </strong>
-              <div style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                {studioCards.length} {t("cardsCount")} ·{" "}
-                {livePrice.valid
-                  ? `${t("estimatedFrom")} ৳${livePrice.cardsSubtotalBdt} + ৳${pricingConfig.deliveryInsideDhakaBdt} (${t("insideDhaka")})`
-                  : t("minOrderWarning", { min: pricingConfig.minOrderCards })}
-              </div>
-            </div>
-            <div className={styles.stickyBtns}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={studioCards.length === 0 || pdfDownloading}
-                onClick={() => triggerPdfDownload(layout)}
-              >
-                {pdfDownloading ? "Generating PDF..." : t("downloadPdfBtn")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-accent"
-                disabled={studioCards.length === 0}
-                onClick={handleOrderClick}
-              >
-                {t("orderPrintedBtn")}
-                {livePrice.valid ? ` (৳${livePrice.cardsSubtotalBdt}+)` : ""}
-              </button>
-            </div>
           </div>
         </section>
 

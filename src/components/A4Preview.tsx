@@ -106,11 +106,8 @@ export function A4Preview({ cards, layout, onLayoutChange }: A4PreviewProps) {
                   </div>
                   <div>
                     <div className={styles.cardWord}>{card.word}</div>
-                    {card.phonetic && <div className={styles.cardIpa}>{card.phonetic}</div>}
                   </div>
-                  <div style={{ textAlign: "center" }}>
-                    {card.partOfSpeech && <span className="badge badge-green">{card.partOfSpeech}</span>}
-                  </div>
+                  <div />
                 </div>
                 <div className={styles.foldCrease} title="FOLD HERE / এখানে ভাঁজ করুন" />
                 <div className={styles.foldBack}>
@@ -159,13 +156,8 @@ export function A4Preview({ cards, layout, onLayoutChange }: A4PreviewProps) {
                       </div>
                       <div>
                         <div className={styles.cardWord}>{slot.card.word}</div>
-                        {slot.card.phonetic && <div className={styles.cardIpa}>{slot.card.phonetic}</div>}
                       </div>
-                      <div style={{ textAlign: "center" }}>
-                        {slot.card.partOfSpeech && (
-                          <span className="badge badge-green">{slot.card.partOfSpeech}</span>
-                        )}
-                      </div>
+                      <div />
                     </>
                   ) : (
                     <>

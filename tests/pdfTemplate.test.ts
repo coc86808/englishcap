@@ -89,5 +89,8 @@ describe("A4 PDF Pagination, Mirroring, and Bangla Unicode", () => {
     expect(html).toContain("Order Packing Slip");
     expect(html).toContain("Hind Siliguri");
     expect(html).toContain("unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE");
+    expect(html).not.toContain("/wɜːd1/");
+    expect(html).not.toContain('class="pos-badge"');
+    expect(html).not.toContain('class="ipa"');
   });
 });
