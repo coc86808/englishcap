@@ -380,18 +380,6 @@
   gap: 4px;
 }
 
-.chartOriginAdm {
-  font-size: 0.67rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--adm-vocab-bg);
-  border: 1px solid var(--adm-vocab-border);
-  color: var(--adm-vocab);
-}
-
 .chartOriginBoard {
   font-size: 0.67rem;
   font-weight: 700;

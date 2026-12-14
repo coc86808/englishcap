@@ -979,18 +979,11 @@ function BoardQuestionsContent() {
                                       {entry.word}
                                     </strong>
                                   )}
-                                  {(showAdmOriginTag || showBoardOriginTag) && (
+                                  {showBoardOriginTag && (
                                     <div className={styles.chartOriginTags}>
-                                      {showAdmOriginTag && (
-                                        <span className={styles.chartOriginAdm}>
-                                          {t("chartAdmissionTag")}
-                                        </span>
-                                      )}
-                                      {showBoardOriginTag && (
-                                        <span className={styles.chartOriginBoard}>
-                                          {t("chartHscBoardTag")}
-                                        </span>
-                                      )}
+                                      <span className={styles.chartOriginBoard}>
+                                        {t("chartHscBoardTag")}
+                                      </span>
                                     </div>
                                   )}
                                 </div>
