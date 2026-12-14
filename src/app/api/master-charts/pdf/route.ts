@@ -9,11 +9,26 @@ import {
   buildMasterChartPdfHtml,
   buildMasterChartRunningFooterHtml,
   buildMasterChartRunningHeaderHtml,
-  MasterChartPrintColorMode,
   MasterChartPrintOrientation,
   MasterChartPrintScope,
   MasterChartPrintSection,
+  resolvePdfPageMargins,
 } from "@/lib/masterChartPdfTemplate";
+import {
+  applyMasterChartPrintFilters,
+  buildActiveFilterSummary,
+  estimateMasterChartPages,
+  MasterChartFontScale,
+  MasterChartHighlightStyle,
+  MasterChartMarginPreset,
+  MasterChartPracticeMode,
+  MasterChartPrintFilterOptions,
+  MasterChartPrintStyleOptions,
+  MasterChartRowDensity,
+  parseCsvParam,
+  parsePositiveIntParam,
+  parsePrintThemeParam,
+} from "@/lib/masterChartPrintConfig";
 import { renderHtmlToPdfBuffer } from "@/lib/pdfGenerator";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +43,42 @@ function parseScopeParam(raw: string | null): MasterChartPrintScope {
   return "SYN_ANT";
 }
 
-function getFilterLabel(scope: MasterChartPrintScope, part: string): string {
-  if (scope === "ALL") return "All 3 Charts Combined";
+function getBasePartLabel(scope: MasterChartPrintScope, part: string): string {
+  if (scope === "ALL") return "All 3 Charts";
   if (part === "A") return "Part A: Admission Main";
   if (part === "B") return "Part B: Admission Options";
   if (part === "BOARD") return "HSC Board Questions";
   return "All Parts";
+}
+
+function parseHighlightParam(raw: string | null): MasterChartHighlightStyle {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "vivid" || v === "none") return v;
+  return "subtle";
+}
+
+function parseFontScaleParam(raw: string | null): MasterChartFontScale {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "compact" || v === "large") return v;
+  return "standard";
+}
+
+function parseDensityParam(raw: string | null): MasterChartRowDensity {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "tight" || v === "spacious") return v;
+  return "comfortable";
+}
+
+function parseMarginParam(raw: string | null): MasterChartMarginPreset {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "narrow" || v === "binding") return v;
+  return "standard";
+}
+
+function parsePracticeParam(raw: string | null): MasterChartPracticeMode {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "blank_bangla" || v === "blank_syn_ant") return v;
+  return "none";
 }
 
 export async function GET(request: NextRequest) {
@@ -51,37 +96,85 @@ export async function GET(request: NextRequest) {
         ? orientationParam
         : defaultOrientation;
 
-    const colorMode: MasterChartPrintColorMode =
-      (searchParams.get("colorMode") || "").toLowerCase() === "bw" ? "bw" : "color";
-    const showBadges = searchParams.get("showBadges") !== "0";
-    const format = (searchParams.get("format") || "pdf").toLowerCase() === "html" ? "html" : "pdf";
+    const theme = parsePrintThemeParam(
+      searchParams.get("theme"),
+      searchParams.get("colorMode")
+    );
+    const legacyShowBadges = searchParams.get("showBadges") !== "0";
+
+    const style: MasterChartPrintStyleOptions = {
+      theme,
+      highlightStyle: parseHighlightParam(searchParams.get("highlight")),
+      fontScale: parseFontScaleParam(searchParams.get("font")),
+      density: parseDensityParam(searchParams.get("density")),
+      marginPreset: parseMarginParam(searchParams.get("margin")),
+      showRowNum: searchParams.get("showNum") !== "0",
+      showSynonyms: searchParams.get("showSyn") !== "0",
+      showAntonyms: searchParams.get("showAnt") !== "0",
+      showBangla: searchParams.get("showBn") !== "0",
+      showInlineBadges:
+        searchParams.get("showInlineBadges") !== null
+          ? searchParams.get("showInlineBadges") !== "0"
+          : legacyShowBadges,
+      showLegend:
+        searchParams.get("showLegend") !== null
+          ? searchParams.get("showLegend") !== "0"
+          : legacyShowBadges,
+      zebraRows: searchParams.get("zebra") !== "0",
+      practiceMode: parsePracticeParam(searchParams.get("practice")),
+      customTitle: (searchParams.get("title") || "").trim().slice(0, 80),
+    };
+
+    const filters: MasterChartPrintFilterOptions = {
+      universities: parseCsvParam(searchParams.get("uni")),
+      sessions: parseCsvParam(searchParams.get("session")),
+      boards: parseCsvParam(searchParams.get("board")),
+      boardYears: parseCsvParam(searchParams.get("boardYear")),
+      letterRange: (searchParams.get("letters") || "").trim().slice(0, 5),
+      fromRow: parsePositiveIntParam(searchParams.get("from")),
+      toRow: parsePositiveIntParam(searchParams.get("to")),
+    };
+
+    const formatParam = (searchParams.get("format") || "pdf").toLowerCase();
+    const format: "pdf" | "html" | "meta" =
+      formatParam === "html" ? "html" : formatParam === "meta" ? "meta" : "pdf";
     const autoPrint = format === "html" && searchParams.get("autoprint") === "1";
+
+    // When scope=ALL, apply row slice across combined sections only if requested per-section
+    const sectionFilter: MasterChartPrintFilterOptions =
+      scope === "ALL"
+        ? { ...filters, fromRow: undefined, toRow: undefined }
+        : filters;
 
     const sections: MasterChartPrintSection[] = [];
     if (scope === "ALL") {
       const allData = await loadAllMasterChartsForPrint(qText);
-      if (allData.synAnt.length > 0) {
+      const synFiltered = applyMasterChartPrintFilters(allData.synAnt, sectionFilter);
+      const spellFiltered = applyMasterChartPrintFilters(allData.spelling, sectionFilter);
+      const prepFiltered = applyMasterChartPrintFilters(allData.preposition, sectionFilter);
+
+      if (synFiltered.length > 0) {
         sections.push({
           chartType: "SYN_ANT",
           title: "Synonym & Antonym Master Chart",
-          subtitle: "Admission Main, Options & HSC Board Words with Exam Highlights",
-          entries: allData.synAnt,
+          subtitle: "Admission Main, Options & HSC Board Words",
+          entries: synFiltered,
         });
       }
-      if (allData.spelling.length > 0) {
+      if (spellFiltered.length > 0) {
         sections.push({
           chartType: "SPELLING",
           title: "Correct Spelling Master Chart",
           subtitle: "Frequently Tested University Admission Spellings & Tips",
-          entries: allData.spelling,
+          entries: spellFiltered,
         });
       }
-      if (allData.preposition.length > 0) {
+      if (prepFiltered.length > 0) {
         sections.push({
           chartType: "PREPOSITION",
           title: "Appropriate Prepositions Master Chart",
           subtitle: "High-Yield Preposition Collocations & Meanings",
-          entries: allData.preposition,
+          entries: prepFiltered,
         });
       }
     } else {
@@ -91,7 +184,8 @@ export async function GET(request: NextRequest) {
         part: partParam,
         q: qText,
       });
-      if (loaded.entries.length > 0) {
+      const filteredEntries = applyMasterChartPrintFilters(loaded.entries, filters);
+      if (filteredEntries.length > 0) {
         sections.push({
           chartType,
           title:
@@ -102,72 +196,102 @@ export async function GET(request: NextRequest) {
                 : "Appropriate Prepositions Master Chart",
           subtitle:
             chartType === "SYN_ANT"
-              ? "Admission Main, Options & HSC Board Words with Exam Highlights"
+              ? "Admission Main, Options & HSC Board Words"
               : chartType === "SPELLING"
                 ? "Frequently Tested University Admission Spellings & Tips"
                 : "High-Yield Preposition Collocations & Meanings",
-          entries: loaded.entries,
+          entries: filteredEntries,
         });
       }
     }
 
     const totalCount = sections.reduce((sum, s) => sum + s.entries.length, 0);
+
+    if (format === "meta") {
+      return NextResponse.json(
+        {
+          totalCount,
+          estimatedPages: estimateMasterChartPages(
+            totalCount,
+            orientation,
+            style.fontScale,
+            style.density
+          ),
+          sectionCounts: sections.map((s) => ({
+            chartType: s.chartType,
+            count: s.entries.length,
+          })),
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
     if (totalCount === 0) {
       return NextResponse.json(
-        { error: "No matching Master Chart rows found for export." },
+        { error: "No matching Master Chart rows found for the selected filters." },
         { status: 400 }
       );
     }
 
-    const filterLabel = getFilterLabel(scope, partParam);
-    const pdfQuery = new URLSearchParams();
-    pdfQuery.set("chart", scope);
-    if (partParam !== "ALL") pdfQuery.set("part", partParam);
-    if (qText) pdfQuery.set("q", qText);
-    pdfQuery.set("orientation", orientation);
-    pdfQuery.set("colorMode", colorMode);
-    if (!showBadges) pdfQuery.set("showBadges", "0");
+    const filterLabel = buildActiveFilterSummary(
+      getBasePartLabel(scope, partParam),
+      filters
+    );
+
+    const downloadParams = new URLSearchParams(searchParams.toString());
+    downloadParams.delete("format");
+    downloadParams.delete("autoprint");
 
     const html = buildMasterChartPdfHtml({
       sections,
       orientation,
-      colorMode,
-      showBadges,
+      style,
       filterLabel,
       searchQuery: qText || undefined,
       previewMode: format === "html",
       autoPrint,
-      downloadPdfUrl: `/api/master-charts/pdf?${pdfQuery.toString()}`,
+      downloadPdfUrl: `/api/master-charts/pdf?${downloadParams.toString()}`,
     });
+
+    const hasCustomQuery =
+      Boolean(qText) ||
+      Boolean(style.customTitle) ||
+      (filters.universities?.length || 0) > 0 ||
+      (filters.sessions?.length || 0) > 0 ||
+      (filters.boards?.length || 0) > 0 ||
+      (filters.boardYears?.length || 0) > 0 ||
+      Boolean(filters.letterRange) ||
+      Boolean(filters.fromRow) ||
+      Boolean(filters.toRow);
 
     if (format === "html") {
       return new NextResponse(html, {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": qText
+          "Cache-Control": hasCustomQuery
             ? "no-store"
             : "public, s-maxage=120, stale-while-revalidate=600",
         },
       });
     }
 
-    const headerTitle =
-      scope === "ALL"
+    const headerTitle = style.customTitle
+      ? `${style.customTitle} (${totalCount})`
+      : scope === "ALL"
         ? `Complete Master Charts (${totalCount})`
         : `${sections[0].title} · ${filterLabel} (${totalCount})`;
 
     const pdfBuffer = await renderHtmlToPdfBuffer(html, {
       landscape: orientation === "landscape",
       displayHeaderFooter: true,
-      headerTemplate: buildMasterChartRunningHeaderHtml(headerTitle, colorMode),
-      footerTemplate: buildMasterChartRunningFooterHtml(colorMode),
-      margin: {
-        top: "14mm",
-        right: "9mm",
-        bottom: "14mm",
-        left: "9mm",
-      },
+      headerTemplate: buildMasterChartRunningHeaderHtml(headerTitle, style.theme),
+      footerTemplate: buildMasterChartRunningFooterHtml(style.theme),
+      margin: resolvePdfPageMargins(style.marginPreset),
       preferCSSPageSize: false,
     });
 
@@ -178,7 +302,7 @@ export async function GET(request: NextRequest) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": qText
+        "Cache-Control": hasCustomQuery
           ? "no-store"
           : "public, s-maxage=300, stale-while-revalidate=1800",
       },

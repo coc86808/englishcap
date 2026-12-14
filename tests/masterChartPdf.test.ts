@@ -276,5 +276,129 @@ describe("masterChartPdfTemplate", () => {
     expect(html).not.toContain("<th>Exam Tags</th>");
     expect(html).not.toContain('class="col-exam"');
     expect(html.match(/Syn: JB 23/g)).toHaveLength(1);
+    // Paper-calibrated light header (not website dark forest green #14532D)
+    expect(html).toContain("background: #EEF2F6;");
+    expect(html).not.toContain("background: #14532D;");
+  });
+
+  it("supports paper-calibrated color themes, binding margins, plain highlight mode, custom title, and practice worksheet lines", () => {
+    const html = buildMasterChartPdfHtml({
+      sections: [
+        {
+          chartType: "SYN_ANT",
+          title: "Synonym & Antonym Master Chart",
+          subtitle: "Sub",
+          entries: [SAMPLE_SYN_ENTRY],
+        },
+      ],
+      orientation: "portrait",
+      style: {
+        theme: "warm_book",
+        highlightStyle: "none",
+        marginPreset: "binding",
+        fontScale: "large",
+        density: "spacious",
+        showAntonyms: false,
+        practiceMode: "blank_bangla",
+        customTitle: "DU C-Unit Practice Sheet",
+      },
+      filterLabel: "Uni: DU · Session: 24-25",
+    });
+
+    expect(html).toContain("background: #F5EFE4;");
+    expect(html).toContain("margin: 14mm 8mm 14mm 15mm;");
+    expect(html).toContain("DU C-Unit Practice Sheet");
+    expect(html).toContain("practice-lines");
+    expect(html).not.toContain("<th>Antonyms</th>");
+    expect(html).not.toContain('class="term-direct"');
+    expect(html).not.toContain('class="legend-strip"');
+  });
+});
+
+import {
+  applyMasterChartPrintFilters,
+  parseBoardPairsFromLabel,
+  parseSessionFromTag,
+  parseUniversityFromTag,
+} from "@/lib/masterChartPrintConfig";
+
+describe("masterChartPrintConfig filters", () => {
+  it("parses university, session, and multi-board tags accurately", () => {
+    expect(parseUniversityFromTag("Opt: DU C 24-25 (Re-Exam)")).toBe("DU");
+    expect(parseUniversityFromTag("IBA-JU 23-24")).toBe("IBA-JU");
+    expect(parseUniversityFromTag("JnU C 25-26")).toBe("JnU");
+    expect(parseSessionFromTag("JU E 19-20 Set-C")).toBe("19-20");
+    expect(parseBoardPairsFromLabel("JB 24, CB 19, DIN.B 19")).toEqual([
+      { board: "JB", year: "24" },
+      { board: "CB", year: "19" },
+      { board: "DIN.B", year: "19" },
+    ]);
+  });
+
+  it("filters by university + session, HSC board + year, alphabet range, and row slice", () => {
+    const e1 = SAMPLE_SYN_ENTRY; // Abjure: JU 19-20, DU 11-12, DB 25
+    const e2: EnrichedMasterChartEntry = {
+      ...SAMPLE_SYN_ENTRY,
+      id: "syn-2",
+      rowNumber: 2,
+      word: "Mercy",
+      examBadges: ["RU B 24-25"],
+      headwordAdmissionBadges: ["RU B 24-25"],
+      synBadges: [],
+      antBadges: ["RU B 24-25"],
+      synTermHighlights: [],
+      antTermHighlights: [],
+      boardBadges: [
+        {
+          label: "CTG.B 25",
+          fullLabel: "Q3 · CTG.B 25",
+          questionId: "hsc-3",
+          letter: "c",
+          word: "Mercy",
+          askType: "ANTONYM",
+        },
+      ],
+    };
+    const e3: EnrichedMasterChartEntry = {
+      ...SAMPLE_SYN_ENTRY,
+      id: "syn-3",
+      rowNumber: 3,
+      word: "Zenith",
+      examBadges: ["DU C 24-25"],
+      headwordAdmissionBadges: ["DU C 24-25"],
+      synBadges: ["DU C 24-25"],
+      antBadges: [],
+      synTermHighlights: [],
+      antTermHighlights: [],
+      boardBadges: [],
+    };
+
+    const all = [e1, e2, e3];
+
+    // Combined university + session matches tag-level accurately (DU + 24-25 -> only Zenith, NOT Abjure)
+    expect(
+      applyMasterChartPrintFilters(all, {
+        universities: ["DU"],
+        sessions: ["24-25"],
+      }).map((x) => x.word)
+    ).toEqual(["Zenith"]);
+
+    // HSC Board + year
+    expect(
+      applyMasterChartPrintFilters(all, {
+        boards: ["CTG.B"],
+        boardYears: ["2025"],
+      }).map((x) => x.word)
+    ).toEqual(["Mercy"]);
+
+    // Alphabet range
+    expect(
+      applyMasterChartPrintFilters(all, { letterRange: "K-O" }).map((x) => x.word)
+    ).toEqual(["Mercy"]);
+
+    // Row slice (1-based)
+    expect(
+      applyMasterChartPrintFilters(all, { fromRow: 2, toRow: 3 }).map((x) => x.word)
+    ).toEqual(["Mercy", "Zenith"]);
   });
 });
