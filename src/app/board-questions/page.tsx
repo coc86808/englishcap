@@ -11,6 +11,7 @@ import {
   ChartTermHighlight,
   splitChartTerms,
 } from "@/lib/masterChartEnricher";
+import { recordStudyProgress } from "@/lib/trackProgress";
 import { HighlightedText } from "@/components/ExamQuestionModal";
 import {
   AdmissionListSkeleton,
@@ -186,7 +187,7 @@ function getChartForQuestion(q: AdmissionQuestionDto): { chart: ChartType; hint:
 }
 
 function BoardQuestionsContent() {
-  const { t, addCardsToStudio } = useApp();
+  const { t, user, addCardsToStudio } = useApp();
   const searchParams = useSearchParams();
 
   const paramTab = searchParams.get("tab");
@@ -569,10 +570,18 @@ function BoardQuestionsContent() {
   }
 
   function handleOptionClick(questionId: string, letter: string, correctOption: string) {
+    const isFirstAttempt = !selectedAnswers[questionId];
+    const isCorrect = letter === correctOption;
     setSelectedAnswers((prev) => ({
       ...prev,
-      [questionId]: { choice: letter, isCorrect: letter === correctOption },
+      [questionId]: { choice: letter, isCorrect },
     }));
+    if (isFirstAttempt) {
+      recordStudyProgress(
+        { mcqAttempted: 1, mcqCorrect: isCorrect ? 1 : 0 },
+        Boolean(user)
+      );
+    }
   }
 
   if (loading) {

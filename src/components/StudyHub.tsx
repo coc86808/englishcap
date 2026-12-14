@@ -12,6 +12,7 @@ import {
   StudyWord,
 } from "@/lib/mcqGenerator";
 import { ClientFlashcard } from "@/lib/types";
+import { recordStudyProgress } from "@/lib/trackProgress";
 import { FlashcardStageSkeleton, StudySetupSkeleton } from "@/components/Skeletons";
 import styles from "./StudyHub.module.css";
 
@@ -399,8 +400,12 @@ export function StudyHub() {
         { question: currentQuestion, pickedIndex: optionIdx, isCorrect },
       ]);
       recordWeakWordOutcome(currentQuestion.word, isCorrect);
+      recordStudyProgress(
+        { mcqAttempted: 1, mcqCorrect: isCorrect ? 1 : 0 },
+        Boolean(user)
+      );
     },
-    [currentQuestion, selectedOption, timedOutCurrent, recordWeakWordOutcome]
+    [currentQuestion, selectedOption, timedOutCurrent, recordWeakWordOutcome, user]
   );
 
   const handleNextQuestion = useCallback(() => {
@@ -429,13 +434,14 @@ export function StudyHub() {
             { question: currentQuestion, pickedIndex: null, isCorrect: false },
           ]);
           recordWeakWordOutcome(currentQuestion.word, false);
+          recordStudyProgress({ mcqAttempted: 1, mcqCorrect: 0 }, Boolean(user));
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [mode, phase, timerEnabled, isAnswered, currentQuestion, recordWeakWordOutcome]);
+  }, [mode, phase, timerEnabled, isAnswered, currentQuestion, recordWeakWordOutcome, user]);
 
   // Keyboard shortcuts for MCQ & 3D Flashcards
   useEffect(() => {
@@ -1353,6 +1359,7 @@ export function StudyHub() {
                       className={btn.cls}
                       onClick={() => {
                         recordWeakWordOutcome(activeFlashcard, btn.good);
+                        recordStudyProgress({ cardsReviewed: 1 }, Boolean(user));
                         setIsFlipped(false);
                         setCardIdx((i) => (i + 1) % studyDeck.length);
                       }}

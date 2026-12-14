@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 import { getPasswordStrength } from "@/lib/profileValidation";
 import { ProfilePageSkeleton } from "@/components/Skeletons";
+import { UserProgressGraph } from "@/components/UserProgressGraph";
 import styles from "./page.module.css";
 
 interface ProfileDto {
@@ -283,6 +284,9 @@ export default function ProfilePage() {
           </Link>
         </div>
       </section>
+
+      {/* Learning Progress Graph */}
+      <UserProgressGraph compact />
 
       {/* Main 2-Column Workspace */}
       <div className={styles.mainGrid}>

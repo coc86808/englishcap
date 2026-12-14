@@ -26,6 +26,7 @@ model User {
   updatedAt    DateTime @updatedAt
   decks        Deck[]
   orders       Order[]
+  progressDays StudyProgressDay[]
 }
 
 model WordCache {
@@ -225,5 +226,22 @@ model MasterChartEntry {
   @@index([normalizedKey])
   @@index([orderIndex])
 }
+
+model StudyProgressDay {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateKey       String   // YYYY-MM-DD (Asia/Dhaka)
+  cardsAdded    Int      @default(0)
+  cardsReviewed Int      @default(0)
+  mcqAttempted  Int      @default(0)
+  mcqCorrect    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, dateKey])
+  @@index([userId])
+}
+
 
 

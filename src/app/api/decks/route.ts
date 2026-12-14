@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { safeParseStringArray } from "@/lib/wordLookup";
+import { formatDhakaDateKey } from "@/lib/progressGraph";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,23 @@ export async function POST(req: NextRequest) {
       },
       include: { cards: { orderBy: { orderIndex: "asc" } } },
     });
+
+    if (cardsInput.length > 0) {
+      const dateKey = formatDhakaDateKey(new Date());
+      await prisma.studyProgressDay
+        .upsert({
+          where: { userId_dateKey: { userId: user.userId, dateKey } },
+          create: {
+            userId: user.userId,
+            dateKey,
+            cardsAdded: cardsInput.length,
+          },
+          update: {
+            cardsAdded: { increment: cardsInput.length },
+          },
+        })
+        .catch(() => {});
+    }
 
     return NextResponse.json({ deck }, { status: 201 });
   } catch (err) {

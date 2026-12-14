@@ -14,6 +14,7 @@ import {
 } from "@/lib/signedInWorkspace";
 import { FlashcardStudioWorkbench } from "@/components/FlashcardStudioWorkbench";
 import { ReadyPacksSection } from "@/components/ReadyPacksSection";
+import { UserProgressGraph } from "@/components/UserProgressGraph";
 import styles from "./SignedInWorkspace.module.css";
 
 interface WorkspaceProfileSummary {
@@ -58,6 +59,7 @@ export function SignedInWorkspace() {
   const [summary, setSummary] = useState<WorkspaceProfileSummary | null>(null);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [studioStatusMsg, setStudioStatusMsg] = useState("");
+  const [progressRefreshKey, setProgressRefreshKey] = useState(0);
   const singleInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadWorkspaceData = useCallback(async () => {
@@ -243,7 +245,10 @@ export function SignedInWorkspace() {
       </section>
 
       <div className="container page-shell">
-        {/* Band 2: Saved Decks & Quick Study Continuity */}
+        {/* Band 2A: Learning Progress Graph */}
+        <UserProgressGraph refreshKey={progressRefreshKey} />
+
+        {/* Band 2B: Saved Decks & Quick Study Continuity */}
         <section className={styles.continuityGrid} aria-label="Workspace overview">
           {/* Left: My Saved Decks */}
           <div className={`paper-card ${styles.panelCard}`}>
@@ -477,7 +482,10 @@ export function SignedInWorkspace() {
         <FlashcardStudioWorkbench
           singleInputRef={singleInputRef}
           externalStatusMsg={studioStatusMsg}
-          onDeckSaved={loadWorkspaceData}
+          onDeckSaved={() => {
+            loadWorkspaceData();
+            setProgressRefreshKey((k) => k + 1);
+          }}
           sectionClassName={styles.studioWrap}
         />
 
