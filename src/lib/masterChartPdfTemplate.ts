@@ -13,10 +13,12 @@ import {
 } from "@/lib/pdfLayout";
 import {
   DEFAULT_PRINT_STYLE_OPTIONS,
+  derivePaperToneFromHex,
   MasterChartHighlightStyle,
   MasterChartMarginPreset,
   MasterChartPrintStyleOptions,
   MasterChartPrintTheme,
+  sanitizeHexColor,
 } from "@/lib/masterChartPrintConfig";
 
 export { buildMasterChartFilename };
@@ -85,18 +87,23 @@ interface PaperPalette {
 }
 
 /**
- * Paper-calibrated palettes designed for physical A4 printing & notebook study:
- * light tinted headers (no heavy ink-soaking dark bars), crisp dark ink, and
- * readable pastel highlight grading that photocopies and prints cleanly.
+ * Paper-calibrated palettes designed specifically for physical A4 printing & notebook study:
+ * - Zero heavy dark website headers (ink-saving tinted headers with crisp bottom rules)
+ * - Zero garish website amber/yellow pill boxes — every theme has its own cohesive ink wash
+ * - Optional user-selected accent hex color is auto-graded into paper-safe pastel fill + crisp ink
  */
 export function resolvePaperPalette(
   theme: MasterChartPrintTheme,
-  highlightStyle: MasterChartHighlightStyle = "subtle"
+  highlightStyle: MasterChartHighlightStyle = "subtle",
+  accentColor?: string
 ): PaperPalette {
   const vivid = highlightStyle === "vivid";
+  const customHex = theme === "bw" ? "" : sanitizeHexColor(accentColor);
+
+  let pal: PaperPalette;
 
   if (theme === "bw") {
-    return {
+    pal = {
       ink: "#111111",
       inkMuted: "#4A4A4A",
       accent: "#111111",
@@ -130,17 +137,15 @@ export function resolvePaperPalette(
       logoTassel: "#D4D4D4",
       previewBackdrop: "#EAEAEA",
     };
-  }
-
-  if (theme === "warm_book") {
-    return {
+  } else if (theme === "warm_book") {
+    pal = {
       ink: "#261F1B",
       inkMuted: "#5E5047",
       accent: "#5C3D2E",
       accentLine: "#7C5C3E",
-      tableHeadBg: "#F5EFE4",
-      tableHeadInk: "#2D221B",
-      tableHeadBorder: "#7C5C3E",
+      tableHeadBg: "#F4EEE3",
+      tableHeadInk: "#33251D",
+      tableHeadBorder: "#6E503B",
       border: "#DDD3C4",
       zebraBg: "#FCF9F4",
       chipBg: "#F7F2E8",
@@ -150,34 +155,33 @@ export function resolvePaperPalette(
       wordPlain: "#3A281E",
       wordSpell: "#2C4257",
       numInk: "#6D5E53",
-      numBoardInk: "#8F2D28",
-      directBg: vivid ? "#FCE4A6" : "#FBF1D9",
-      directBorder: vivid ? "#B7791F" : "#CFA04C",
-      directInk: "#6B3E07",
-      alsoBg: vivid ? "#DCE8F7" : "#F0F4F9",
-      alsoBorder: vivid ? "#3B6EA5" : "#8AA6C7",
-      alsoInk: "#23436D",
-      boardBg: vivid ? "#FADAD6" : "#FAF0EE",
-      boardBorder: vivid ? "#B83B35" : "#D9A09B",
-      boardInk: "#8C2924",
+      numBoardInk: "#8C2924",
+      // Warm terracotta ink wash (replaces website yellow)
+      directBg: vivid ? "#F3D7CB" : "#FAF0EB",
+      directBorder: vivid ? "#9F4D34" : "#B86B52",
+      directInk: "#6B2D1A",
+      alsoBg: vivid ? "#E3EAD3" : "#F4F6EC",
+      alsoBorder: vivid ? "#62733A" : "#8C9A5B",
+      alsoInk: "#444F22",
+      boardBg: vivid ? "#F4D6DA" : "#FAF0F1",
+      boardBorder: vivid ? "#A13444" : "#CC9098",
+      boardInk: "#7A1F2B",
       admPillBg: "#F6F0E6",
       admPillBorder: "#CFC0AA",
       admPillInk: "#4D3929",
       logoBg: "#5C3D2E",
-      logoTassel: "#D49B54",
+      logoTassel: "#C98D68",
       previewBackdrop: "#ECE7DF",
     };
-  }
-
-  if (theme === "academic_navy") {
-    return {
+  } else if (theme === "academic_navy") {
+    pal = {
       ink: "#162032",
       inkMuted: "#4B5B73",
-      accent: "#16325C",
-      accentLine: "#1E4079",
+      accent: "#153A75",
+      accentLine: "#1D4480",
       tableHeadBg: "#EBF1F9",
-      tableHeadInk: "#15325B",
-      tableHeadBorder: "#1E4079",
+      tableHeadInk: "#132E57",
+      tableHeadBorder: "#1D4480",
       border: "#CBD7E8",
       zebraBg: "#F7FAFE",
       chipBg: "#EEF4FB",
@@ -187,27 +191,98 @@ export function resolvePaperPalette(
       wordPlain: "#15325B",
       wordSpell: "#1E4E8C",
       numInk: "#556680",
-      numBoardInk: "#9B2226",
-      directBg: vivid ? "#FDE69E" : "#FEF6DF",
-      directBorder: vivid ? "#C07A12" : "#D8A138",
-      directInk: "#7A4507",
-      alsoBg: vivid ? "#D7E8FF" : "#EEF5FF",
-      alsoBorder: vivid ? "#2563EB" : "#78A4E0",
-      alsoInk: "#1D468A",
-      boardBg: vivid ? "#FCDAD9" : "#FDF2F2",
-      boardBorder: vivid ? "#C53030" : "#E0A2A2",
-      boardInk: "#961E1E",
+      numBoardInk: "#8B1E3F",
+      // Royal navy ink wash (replaces website yellow)
+      directBg: vivid ? "#D3E3FA" : "#EBF2FC",
+      directBorder: vivid ? "#2B5CAD" : "#4A7AC2",
+      directInk: "#153A75",
+      alsoBg: vivid ? "#D4ECEC" : "#EEF8F8",
+      alsoBorder: vivid ? "#2C7D82" : "#5DA3A8",
+      alsoInk: "#185459",
+      boardBg: vivid ? "#F5D6E0" : "#FCF2F5",
+      boardBorder: vivid ? "#A83358" : "#D698AA",
+      boardInk: "#8B1E3F",
       admPillBg: "#EEF3FA",
       admPillBorder: "#B9CBE2",
       admPillInk: "#1C3B6E",
-      logoBg: "#16325C",
-      logoTassel: "#D69E2E",
+      logoBg: "#153A75",
+      logoTassel: "#7BA5E0",
       previewBackdrop: "#E5ECF4",
     };
-  }
-
-  if (theme === "soft_sage") {
-    return {
+  } else if (theme === "soft_teal") {
+    pal = {
+      ink: "#162424",
+      inkMuted: "#4A6060",
+      accent: "#134242",
+      accentLine: "#1F6B6B",
+      tableHeadBg: "#EBF5F4",
+      tableHeadInk: "#134242",
+      tableHeadBorder: "#1F6B6B",
+      border: "#C9DFDE",
+      zebraBg: "#F6FAFA",
+      chipBg: "#EDF6F5",
+      chipBorder: "#B0D1CF",
+      chipInk: "#134242",
+      sectionBg: "#ECF5F4",
+      wordPlain: "#134242",
+      wordSpell: "#1D4E89",
+      numInk: "#526B6B",
+      numBoardInk: "#8F2424",
+      // Clean study teal ink wash
+      directBg: vivid ? "#CCEBE8" : "#EBF7F6",
+      directBorder: vivid ? "#1E7874" : "#469696",
+      directInk: "#0F5252",
+      alsoBg: vivid ? "#D7E5F7" : "#EFF4FA",
+      alsoBorder: vivid ? "#3E6FB0" : "#7596C8",
+      alsoInk: "#25467A",
+      boardBg: vivid ? "#F7D9D9" : "#FDF2F2",
+      boardBorder: vivid ? "#B53838" : "#DA9A9A",
+      boardInk: "#8F2424",
+      admPillBg: "#EDF6F5",
+      admPillBorder: "#B7D5D3",
+      admPillInk: "#154D4D",
+      logoBg: "#1F6B6B",
+      logoTassel: "#7CC4C0",
+      previewBackdrop: "#E5EFEF",
+    };
+  } else if (theme === "royal_plum") {
+    pal = {
+      ink: "#211926",
+      inkMuted: "#594D61",
+      accent: "#4A1D5C",
+      accentLine: "#6B3A82",
+      tableHeadBg: "#F3EEF6",
+      tableHeadInk: "#3B1D4A",
+      tableHeadBorder: "#6B3A82",
+      border: "#D8CCE0",
+      zebraBg: "#FAF7FC",
+      chipBg: "#F4EFF8",
+      chipBorder: "#C7B5D4",
+      chipInk: "#4A1D5C",
+      sectionBg: "#F3EEF6",
+      wordPlain: "#3B1D4A",
+      wordSpell: "#2B467C",
+      numInk: "#665870",
+      numBoardInk: "#8F1D3A",
+      // Editorial plum ink wash
+      directBg: vivid ? "#E5D3F2" : "#F6EEFA",
+      directBorder: vivid ? "#7B3E9E" : "#9E6CB3",
+      directInk: "#581C6B",
+      alsoBg: vivid ? "#D7E2F7" : "#EFF3FA",
+      alsoBorder: vivid ? "#4467AD" : "#7590C9",
+      alsoInk: "#29407A",
+      boardBg: vivid ? "#F7D7DF" : "#FDF1F4",
+      boardBorder: vivid ? "#B33958" : "#D993A5",
+      boardInk: "#8F1D3A",
+      admPillBg: "#F4EFF8",
+      admPillBorder: "#CCBCD9",
+      admPillInk: "#4C2261",
+      logoBg: "#581C6B",
+      logoTassel: "#C094D4",
+      previewBackdrop: "#ECE7F0",
+    };
+  } else if (theme === "soft_sage") {
+    pal = {
       ink: "#1A241E",
       inkMuted: "#4D5E54",
       accent: "#1B4332",
@@ -224,60 +299,80 @@ export function resolvePaperPalette(
       wordPlain: "#1B4332",
       wordSpell: "#1E4E8C",
       numInk: "#53645A",
-      numBoardInk: "#9B1C1C",
-      directBg: vivid ? "#FDE69E" : "#FEF6DF",
-      directBorder: vivid ? "#C27803" : "#D69E2E",
-      directInk: "#7C470A",
-      alsoBg: vivid ? "#D7E8FF" : "#EEF5FF",
-      alsoBorder: vivid ? "#2563EB" : "#7AA4DE",
-      alsoInk: "#1E4B8C",
-      boardBg: vivid ? "#FCDAD9" : "#FDF2F2",
-      boardBorder: vivid ? "#C53030" : "#E2A3A3",
-      boardInk: "#991B1B",
+      numBoardInk: "#8F2424",
+      // Soft sage ink wash (replaces website yellow)
+      directBg: vivid ? "#CFEAD7" : "#ECF7EF",
+      directBorder: vivid ? "#2D7A4E" : "#5B9E76",
+      directInk: "#1B4D33",
+      alsoBg: vivid ? "#D7E6F7" : "#EEF4FA",
+      alsoBorder: vivid ? "#3E6FB0" : "#7598C8",
+      alsoInk: "#1E477A",
+      boardBg: vivid ? "#F7D9D9" : "#FDF2F2",
+      boardBorder: vivid ? "#B53838" : "#DE9E9E",
+      boardInk: "#8F2424",
       admPillBg: "#EEF5F0",
       admPillBorder: "#B9D2C2",
       admPillInk: "#1F4D36",
       logoBg: "#2D6A4F",
-      logoTassel: "#D98A4E",
+      logoTassel: "#86C2A3",
       previewBackdrop: "#E7EEE9",
+    };
+  } else {
+    // Default: "notebook" (Classic Paper — crisp editorial slate ink, zero web yellow/green)
+    pal = {
+      ink: "#18181B",
+      inkMuted: "#52525B",
+      accent: "#1E293B",
+      accentLine: "#334155",
+      tableHeadBg: "#EEF1F5",
+      tableHeadInk: "#1E293B",
+      tableHeadBorder: "#334155",
+      border: "#CBD5E1",
+      zebraBg: "#F8FAFC",
+      chipBg: "#F1F5F9",
+      chipBorder: "#CBD5E1",
+      chipInk: "#334155",
+      sectionBg: "#F1F5F9",
+      wordPlain: "#1E293B",
+      wordSpell: "#1E40AF",
+      numInk: "#64748B",
+      numBoardInk: "#881337",
+      // Clean editorial slate-ink pill (replaces website amber/yellow completely!)
+      directBg: vivid ? "#D6E0EC" : "#EDF2F7",
+      directBorder: vivid ? "#334155" : "#64748B",
+      directInk: "#1E293B",
+      alsoBg: vivid ? "#D4ECEC" : "#F2F9F9",
+      alsoBorder: vivid ? "#1E787C" : "#5B9AA0",
+      alsoInk: "#0F5257",
+      boardBg: vivid ? "#F7D8E0" : "#FDF2F4",
+      boardBorder: vivid ? "#A8244B" : "#DDA0AE",
+      boardInk: "#881337",
+      admPillBg: "#F1F5F9",
+      admPillBorder: "#CBD5E1",
+      admPillInk: "#334155",
+      logoBg: "#1E293B",
+      logoTassel: "#94A3B8",
+      previewBackdrop: "#E8ECEF",
     };
   }
 
-  // Default: "notebook" (Classic Paper — crisp slate + paper-safe subtle grading)
-  return {
-    ink: "#18181B",
-    inkMuted: "#52525B",
-    accent: "#1E293B",
-    accentLine: "#334155",
-    tableHeadBg: "#EEF2F6",
-    tableHeadInk: "#1E293B",
-    tableHeadBorder: "#334155",
-    border: "#CBD5E1",
-    zebraBg: "#F8FAFC",
-    chipBg: "#F1F5F9",
-    chipBorder: "#CBD5E1",
-    chipInk: "#334155",
-    sectionBg: "#F1F5F9",
-    wordPlain: "#1E293B",
-    wordSpell: "#1E40AF",
-    numInk: "#64748B",
-    numBoardInk: "#991B1B",
-    directBg: vivid ? "#FDE69E" : "#FEF6E0",
-    directBorder: vivid ? "#B7791F" : "#D99B38",
-    directInk: "#7C470A",
-    alsoBg: vivid ? "#DBEAFE" : "#F0F5FF",
-    alsoBorder: vivid ? "#2563EB" : "#7AA2DC",
-    alsoInk: "#1E40AF",
-    boardBg: vivid ? "#FEE2E2" : "#FDF3F2",
-    boardBorder: vivid ? "#DC2626" : "#E2A6A6",
-    boardInk: "#991B1B",
-    admPillBg: "#F1F5F9",
-    admPillBorder: "#CBD5E1",
-    admPillInk: "#334155",
-    logoBg: "#1E293B",
-    logoTassel: "#D99B38",
-    previewBackdrop: "#E8ECEF",
-  };
+  if (customHex) {
+    const tone = derivePaperToneFromHex(customHex, vivid);
+    pal = {
+      ...pal,
+      accent: tone.ink,
+      accentLine: tone.border,
+      tableHeadBg: tone.bg,
+      tableHeadInk: tone.ink,
+      tableHeadBorder: tone.ink,
+      directBg: tone.bg,
+      directBorder: tone.border,
+      directInk: tone.ink,
+      logoBg: tone.ink,
+    };
+  }
+
+  return pal;
 }
 
 export function resolvePdfPageMargins(marginPreset: MasterChartMarginPreset): {
@@ -297,11 +392,12 @@ export function resolvePdfPageMargins(marginPreset: MasterChartMarginPreset): {
 
 export function buildMasterChartRunningHeaderHtml(
   title: string,
-  themeOrColorMode: MasterChartPrintTheme | MasterChartPrintColorMode
+  themeOrColorMode: MasterChartPrintTheme | MasterChartPrintColorMode,
+  accentColor?: string
 ): string {
   const theme: MasterChartPrintTheme =
     themeOrColorMode === "color" ? "notebook" : themeOrColorMode;
-  const pal = resolvePaperPalette(theme, "subtle");
+  const pal = resolvePaperPalette(theme, "subtle", accentColor);
 
   return `<div style="width:100%;padding:0 9mm 2mm;font-family:'Plus Jakarta Sans','Hind Siliguri',Arial,sans-serif;font-size:8px;color:${pal.inkMuted};display:flex;align-items:center;justify-content:space-between;border-bottom:0.5pt solid ${pal.border};box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
   <span style="font-weight:700;color:${pal.accent};letter-spacing:0.03em;">ENGLISHCAP · STUDY SHEET</span>
@@ -310,11 +406,12 @@ export function buildMasterChartRunningHeaderHtml(
 }
 
 export function buildMasterChartRunningFooterHtml(
-  themeOrColorMode: MasterChartPrintTheme | MasterChartPrintColorMode
+  themeOrColorMode: MasterChartPrintTheme | MasterChartPrintColorMode,
+  accentColor?: string
 ): string {
   const theme: MasterChartPrintTheme =
     themeOrColorMode === "color" ? "notebook" : themeOrColorMode;
-  const pal = resolvePaperPalette(theme, "subtle");
+  const pal = resolvePaperPalette(theme, "subtle", accentColor);
 
   return `<div style="width:100%;padding:2mm 9mm 0;font-family:'Plus Jakarta Sans','Hind Siliguri',Arial,sans-serif;font-size:8px;color:${pal.inkMuted};display:flex;align-items:center;justify-content:space-between;border-top:0.5pt solid ${pal.border};box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
   <span>EnglishCap · Printable Study Sheet (englishcap.vercel.app)</span>
@@ -659,7 +756,11 @@ export function buildMasterChartPdfHtml(
   };
 
   const isPortrait = orientation === "portrait";
-  const pal = resolvePaperPalette(style.theme, style.highlightStyle);
+  const pal = resolvePaperPalette(
+    style.theme,
+    style.highlightStyle,
+    style.accentColor
+  );
   const margins = resolvePdfPageMargins(style.marginPreset);
   const fontCss = buildEmbeddedFontCss();
   const totalRows = sections.reduce((sum, s) => sum + s.entries.length, 0);
@@ -747,9 +848,13 @@ export function buildMasterChartPdfHtml(
         ? "Warm Book"
         : style.theme === "academic_navy"
           ? "Academic Navy"
-          : style.theme === "soft_sage"
-            ? "Soft Sage"
-            : "Classic Paper";
+          : style.theme === "soft_teal"
+            ? "Soft Teal"
+            : style.theme === "royal_plum"
+              ? "Editorial Plum"
+              : style.theme === "soft_sage"
+                ? "Soft Sage"
+                : "Classic Paper";
 
   const toolbarHtml = previewMode
     ? `<div class="no-print toolbar-bar">

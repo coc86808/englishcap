@@ -2,8 +2,10 @@ import { EnrichedMasterChartEntry } from "@/lib/masterChartEnricher";
 
 export type MasterChartPrintTheme =
   | "notebook"
-  | "warm_book"
   | "academic_navy"
+  | "warm_book"
+  | "soft_teal"
+  | "royal_plum"
   | "soft_sage"
   | "bw";
 
@@ -27,43 +29,121 @@ export const PRINT_THEME_OPTIONS: PrintThemeOption[] = [
     id: "notebook",
     nameEn: "Classic Paper",
     nameBn: "ক্লাসিক পেপার",
-    descEn: "Crisp slate & soft ink highlights (Default)",
-    descBn: "খাতায় পড়ার জন্য পরিষ্কার স্লেট ও হালকা হাইলাইট (ডিফল্ট)",
-    swatches: ["#EEF2F6", "#1E293B", "#D99B38"],
-  },
-  {
-    id: "warm_book",
-    nameEn: "Warm Book",
-    nameBn: "বই স্টাইল",
-    descEn: "Soft sepia & cream textbook tone",
-    descBn: "চোখের আরামের জন্য হালকা বইয়ের মতো সেপিয়া টোন",
-    swatches: ["#F5EFE4", "#3B2B22", "#C9903A"],
+    descEn: "Crisp charcoal slate & ink wash — no harsh web colors (Default)",
+    descBn: "খাতায় পড়ার জন্য পরিষ্কার স্লেট ও হালকা ইঙ্ক গ্রেডিং (ডিফল্ট)",
+    swatches: ["#EEF1F5", "#1E293B", "#475569"],
   },
   {
     id: "academic_navy",
     nameEn: "Academic Navy",
     nameBn: "অ্যাকাডেমিক নেভি",
-    descEn: "Clean university handout blue-slate",
-    descBn: "বিশ্ববিদ্যালয় হ্যান্ডআউটের মতো নেভি-ব্লু গ্রেডিং",
-    swatches: ["#EBF1F9", "#15325B", "#2B6CB0"],
+    descEn: "Clean university handout cobalt & royal blue print ink",
+    descBn: "বিশ্ববিদ্যালয় হ্যান্ডআউটের মতো পরিষ্কার নেভি-ব্লু প্রিন্ট",
+    swatches: ["#EBF1F9", "#153A75", "#4A7AC2"],
   },
   {
-    id: "soft_sage",
-    nameEn: "Soft Sage",
-    nameBn: "সফট গ্রিন",
-    descEn: "Ink-saving pale botanical green",
-    descBn: "কালি সাশ্রয়ী হালকা সবুজ পেপার গ্রেডিং",
-    swatches: ["#ECF4EE", "#1B4332", "#2D6A4F"],
+    id: "warm_book",
+    nameEn: "Warm Book",
+    nameBn: "বই স্টাইল",
+    descEn: "Soft parchment & terracotta textbook tone — gentle on eyes",
+    descBn: "চোখের আরামের জন্য হালকা বইয়ের মতো সেপিয়া ও টেরাকোটা টোন",
+    swatches: ["#F4EEE3", "#6B2D1A", "#B86B52"],
+  },
+  {
+    id: "soft_teal",
+    nameEn: "Soft Teal",
+    nameBn: "সফট টিল",
+    descEn: "Calm ink-saving study teal — crisp on white A4 sheets",
+    descBn: "কালি-সাশ্রয়ী শান্ত টিল গ্রেডিং — সাদা কাগজে অত্যন্ত স্পষ্ট",
+    swatches: ["#EBF5F4", "#0F5252", "#469696"],
+  },
+  {
+    id: "royal_plum",
+    nameEn: "Editorial Plum",
+    nameBn: "রয়্যাল প্লাম",
+    descEn: "Refined lavender-plum highlights for quick visual scanning",
+    descBn: "সহজে শব্দ চিহ্নিত করার জন্য মার্জিত প্লাম-পার্পল গ্রেডিং",
+    swatches: ["#F3EEF6", "#581C6B", "#9E6CB3"],
   },
   {
     id: "bw",
     nameEn: "Laser B&W",
     nameBn: "সাদা-কালো",
-    descEn: "Zero color ink — crisp photocopy ready",
+    descEn: "Zero color ink — crisp laser & photocopy ready",
     descBn: "সম্পূর্ণ সাদা-কালো — ফটোকপি ও লেজার প্রিন্টারের জন্য",
-    swatches: ["#F2F2F2", "#111111", "#666666"],
+    swatches: ["#F0F0F0", "#111111", "#666666"],
   },
 ];
+
+export interface PrintAccentColorPreset {
+  id: string;
+  hex: string; // empty string means "Match Theme Default"
+  labelEn: string;
+  labelBn: string;
+}
+
+export const PRINT_ACCENT_PRESETS: PrintAccentColorPreset[] = [
+  { id: "auto", hex: "", labelEn: "Theme Auto", labelBn: "থিম অনুযায়ী" },
+  { id: "slate", hex: "#334155", labelEn: "Ink Slate", labelBn: "স্লেট" },
+  { id: "navy", hex: "#1D4ED8", labelEn: "Royal Blue", labelBn: "নেভি ব্লু" },
+  { id: "teal", hex: "#0F766E", labelEn: "Study Teal", labelBn: "টিল" },
+  { id: "plum", hex: "#6D28D9", labelEn: "Plum", labelBn: "বেগুনি" },
+  { id: "wine", hex: "#9F1239", labelEn: "Burgundy", labelBn: "বার্গান্ডি" },
+  { id: "espresso", hex: "#7C4A27", labelEn: "Sepia Brown", labelBn: "সেপিয়া" },
+  { id: "charcoal", hex: "#18181B", labelEn: "Ink Black", labelBn: "কালো" },
+];
+
+export function sanitizeHexColor(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const cleaned = raw.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+    return `#${cleaned.toUpperCase()}`;
+  }
+  return "";
+}
+
+/**
+ * Converts any user-chosen hex color into print-suitable paper grading:
+ * - soft pastel fill (90% white blend, or 82% in vivid mode) so ink never bleeds
+ * - refined mid-tone border (35% white blend)
+ * - darkened high-contrast ink text (45% charcoal blend) for crisp readability on A4 paper
+ */
+export function derivePaperToneFromHex(
+  hex: string,
+  vivid = false
+): { bg: string; border: string; ink: string } {
+  const safe = sanitizeHexColor(hex) || "#334155";
+  const r = Number.parseInt(safe.slice(1, 3), 16);
+  const g = Number.parseInt(safe.slice(3, 5), 16);
+  const b = Number.parseInt(safe.slice(5, 7), 16);
+
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, "0")
+      .toUpperCase();
+
+  const mix = (
+    c1: [number, number, number],
+    c2: [number, number, number],
+    w2: number
+  ) => {
+    const w1 = 1 - w2;
+    return `#${toHex(c1[0] * w1 + c2[0] * w2)}${toHex(
+      c1[1] * w1 + c2[1] * w2
+    )}${toHex(c1[2] * w1 + c2[2] * w2)}`;
+  };
+
+  const base: [number, number, number] = [r, g, b];
+  const white: [number, number, number] = [255, 255, 255];
+  const darkInk: [number, number, number] = [18, 22, 26];
+
+  return {
+    bg: mix(base, white, vivid ? 0.81 : 0.9),
+    border: mix(base, white, vivid ? 0.18 : 0.36),
+    ink: mix(base, darkInk, 0.42),
+  };
+}
 
 export const ADMISSION_UNIVERSITY_OPTIONS = [
   "DU",
@@ -157,6 +237,8 @@ export interface MasterChartPrintFilterOptions {
 
 export interface MasterChartPrintStyleOptions {
   theme: MasterChartPrintTheme;
+  /** Optional hex color override (e.g. "#1D4ED8") automatically paper-graded for highlights & accent */
+  accentColor?: string;
   highlightStyle: MasterChartHighlightStyle;
   fontScale: MasterChartFontScale;
   density: MasterChartRowDensity;
@@ -174,6 +256,7 @@ export interface MasterChartPrintStyleOptions {
 
 export const DEFAULT_PRINT_STYLE_OPTIONS: MasterChartPrintStyleOptions = {
   theme: "notebook",
+  accentColor: "",
   highlightStyle: "subtle",
   fontScale: "standard",
   density: "comfortable",
@@ -198,6 +281,8 @@ export function parsePrintThemeParam(
     t === "notebook" ||
     t === "warm_book" ||
     t === "academic_navy" ||
+    t === "soft_teal" ||
+    t === "royal_plum" ||
     t === "soft_sage" ||
     t === "bw"
   ) {

@@ -276,12 +276,16 @@ describe("masterChartPdfTemplate", () => {
     expect(html).not.toContain("<th>Exam Tags</th>");
     expect(html).not.toContain('class="col-exam"');
     expect(html.match(/Syn: JB 23/g)).toHaveLength(1);
-    // Paper-calibrated light header (not website dark forest green #14532D)
-    expect(html).toContain("background: #EEF2F6;");
-    expect(html).not.toContain("background: #14532D;");
+    // Paper-calibrated light header & slate ink highlights (zero website dark green or amber yellow)
+    expect(html).toContain("background: #EEF1F5;");
+    expect(html).toContain("background: #EDF2F7;");
+    expect(html).not.toContain("#14532D");
+    expect(html).not.toContain("#FEF3C7");
+    expect(html).not.toContain("#F59E0B");
+    expect(html).not.toContain("#FEF6E0");
   });
 
-  it("supports paper-calibrated color themes, binding margins, plain highlight mode, custom title, and practice worksheet lines", () => {
+  it("supports paper-calibrated color themes, custom paper-graded accent colors, binding margins, plain highlight mode, custom title, and practice worksheet lines", () => {
     const html = buildMasterChartPdfHtml({
       sections: [
         {
@@ -305,18 +309,39 @@ describe("masterChartPdfTemplate", () => {
       filterLabel: "Uni: DU · Session: 24-25",
     });
 
-    expect(html).toContain("background: #F5EFE4;");
+    expect(html).toContain("background: #F4EEE3;");
     expect(html).toContain("margin: 14mm 8mm 14mm 15mm;");
     expect(html).toContain("DU C-Unit Practice Sheet");
     expect(html).toContain("practice-lines");
     expect(html).not.toContain("<th>Antonyms</th>");
     expect(html).not.toContain('class="term-direct"');
     expect(html).not.toContain('class="legend-strip"');
+
+    const customAccentHtml = buildMasterChartPdfHtml({
+      sections: [
+        {
+          chartType: "SYN_ANT",
+          title: "Custom Accent Sheet",
+          subtitle: "Sub",
+          entries: [SAMPLE_SYN_ENTRY],
+        },
+      ],
+      orientation: "portrait",
+      style: {
+        theme: "notebook",
+        accentColor: "#6D28D9",
+      },
+      filterLabel: "All Parts",
+    });
+    const expectedTone = derivePaperToneFromHex("#6D28D9", false);
+    expect(customAccentHtml).toContain(`background: ${expectedTone.bg};`);
+    expect(customAccentHtml).toContain(`color: ${expectedTone.ink};`);
   });
 });
 
 import {
   applyMasterChartPrintFilters,
+  derivePaperToneFromHex,
   parseBoardPairsFromLabel,
   parseSessionFromTag,
   parseUniversityFromTag,

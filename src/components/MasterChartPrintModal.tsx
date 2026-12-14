@@ -12,6 +12,7 @@ import {
   ADMISSION_SESSION_OPTIONS,
   ADMISSION_UNIVERSITY_OPTIONS,
   DEFAULT_PRINT_STYLE_OPTIONS,
+  derivePaperToneFromHex,
   HSC_BOARD_OPTIONS,
   HSC_BOARD_YEAR_OPTIONS,
   LETTER_RANGE_OPTIONS,
@@ -21,6 +22,7 @@ import {
   MasterChartPracticeMode,
   MasterChartPrintTheme,
   MasterChartRowDensity,
+  PRINT_ACCENT_PRESETS,
   PRINT_THEME_OPTIONS,
   RECENT_10_SESSIONS,
   RECENT_5_SESSIONS,
@@ -75,6 +77,7 @@ export function MasterChartPrintModal({
   const [theme, setTheme] = useState<MasterChartPrintTheme>(
     DEFAULT_PRINT_STYLE_OPTIONS.theme
   );
+  const [accentColor, setAccentColor] = useState<string>("");
   const [useSearchFilter, setUseSearchFilter] = useState(
     Boolean(searchQuery.trim())
   );
@@ -180,6 +183,7 @@ export function MasterChartPrintModal({
     setShowLegend(true);
     setZebraRows(true);
     setPracticeMode("none");
+    setAccentColor("");
     setErrorMsg("");
   }
 
@@ -250,6 +254,9 @@ export function MasterChartPrintModal({
     }
     params.set("orientation", orientation);
     params.set("theme", theme);
+    if (accentColor && theme !== "bw") {
+      params.set("accent", accentColor.replace(/^#/, ""));
+    }
     if (highlightStyle !== "subtle") params.set("highlight", highlightStyle);
     if (fontScale !== "standard") params.set("font", fontScale);
     if (density !== "comfortable") params.set("density", density);
@@ -281,6 +288,7 @@ export function MasterChartPrintModal({
     searchQuery,
     orientation,
     theme,
+    accentColor,
     highlightStyle,
     fontScale,
     density,
@@ -562,7 +570,10 @@ export function MasterChartPrintModal({
                 className={`${styles.themeCard} ${
                   theme === opt.id ? styles.themeCardActive : ""
                 }`}
-                onClick={() => setTheme(opt.id)}
+                onClick={() => {
+                  setTheme(opt.id);
+                  if (opt.id === "bw") setAccentColor("");
+                }}
               >
                 <div className={styles.swatchRow}>
                   {opt.swatches.map((hex, i) => (
@@ -579,6 +590,112 @@ export function MasterChartPrintModal({
               </button>
             ))}
           </div>
+
+          {/* Direct Word Highlight & Header Accent Color Selector + Live Paper Sample */}
+          {(() => {
+            const sampleTone =
+              theme === "bw"
+                ? { bg: "#EFEFEF", border: "#222222", ink: "#111111" }
+                : accentColor
+                  ? derivePaperToneFromHex(accentColor, highlightStyle === "vivid")
+                  : {
+                      bg: activeThemeObj.swatches[0],
+                      border: activeThemeObj.swatches[2],
+                      ink: activeThemeObj.swatches[1],
+                    };
+            return (
+              <div className={styles.accentBar}>
+                <div className={styles.accentSwatches}>
+                  {PRINT_ACCENT_PRESETS.map((preset) => {
+                    if (!preset.hex) {
+                      const active = !accentColor;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          id="print-accent-auto"
+                          className={`${styles.accentAutoBtn} ${
+                            active ? styles.accentAutoBtnActive : ""
+                          }`}
+                          onClick={() => setAccentColor("")}
+                        >
+                          {isBn ? preset.labelBn : preset.labelEn}
+                        </button>
+                      );
+                    }
+                    const active =
+                      accentColor.toUpperCase() === preset.hex.toUpperCase() &&
+                      theme !== "bw";
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        id={`print-accent-${preset.id}`}
+                        title={isBn ? preset.labelBn : preset.labelEn}
+                        aria-label={isBn ? preset.labelBn : preset.labelEn}
+                        className={`${styles.accentDotBtn} ${
+                          active ? styles.accentDotBtnActive : ""
+                        }`}
+                        style={{ backgroundColor: preset.hex }}
+                        onClick={() => {
+                          if (theme === "bw") setTheme("notebook");
+                          setAccentColor(preset.hex);
+                        }}
+                      />
+                    );
+                  })}
+                  <label
+                    className={styles.customColorLabel}
+                    title={isBn ? "নিজের পছন্দমতো কালার" : "Pick any custom color"}
+                  >
+                    <input
+                      type="color"
+                      id="print-accent-custom"
+                      className={styles.customColorInput}
+                      value={accentColor || activeThemeObj.swatches[1]}
+                      onChange={(e) => {
+                        if (theme === "bw") setTheme("notebook");
+                        setAccentColor(e.target.value.toUpperCase());
+                      }}
+                    />
+                    <span>{isBn ? "কাস্টম" : "Custom"}</span>
+                  </label>
+                </div>
+
+                {/* Live white-paper preview of WORD header + Abjure highlight */}
+                <div
+                  className={styles.paperSampleBox}
+                  aria-label="Live paper color preview"
+                >
+                  <span
+                    className={styles.paperSampleHead}
+                    style={{
+                      backgroundColor: sampleTone.bg,
+                      color: sampleTone.ink,
+                      borderBottom: `2px solid ${sampleTone.ink}`,
+                    }}
+                  >
+                    WORD
+                  </span>
+                  <span
+                    className={styles.paperSampleWord}
+                    style={
+                      highlightStyle === "none"
+                        ? { color: sampleTone.ink }
+                        : {
+                            backgroundColor: sampleTone.bg,
+                            color: sampleTone.ink,
+                            border: `1px solid ${sampleTone.border}`,
+                          }
+                    }
+                  >
+                    Abjure
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
+
           <p className={styles.themeDesc}>
             {isBn ? activeThemeObj.descBn : activeThemeObj.descEn}
           </p>

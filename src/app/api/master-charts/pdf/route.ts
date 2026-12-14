@@ -28,6 +28,7 @@ import {
   parseCsvParam,
   parsePositiveIntParam,
   parsePrintThemeParam,
+  sanitizeHexColor,
 } from "@/lib/masterChartPrintConfig";
 import { renderHtmlToPdfBuffer } from "@/lib/pdfGenerator";
 
@@ -104,6 +105,7 @@ export async function GET(request: NextRequest) {
 
     const style: MasterChartPrintStyleOptions = {
       theme,
+      accentColor: sanitizeHexColor(searchParams.get("accent")),
       highlightStyle: parseHighlightParam(searchParams.get("highlight")),
       fontScale: parseFontScaleParam(searchParams.get("font")),
       density: parseDensityParam(searchParams.get("density")),
@@ -257,25 +259,12 @@ export async function GET(request: NextRequest) {
       downloadPdfUrl: `/api/master-charts/pdf?${downloadParams.toString()}`,
     });
 
-    const hasCustomQuery =
-      Boolean(qText) ||
-      Boolean(style.customTitle) ||
-      (filters.universities?.length || 0) > 0 ||
-      (filters.sessions?.length || 0) > 0 ||
-      (filters.boards?.length || 0) > 0 ||
-      (filters.boardYears?.length || 0) > 0 ||
-      Boolean(filters.letterRange) ||
-      Boolean(filters.fromRow) ||
-      Boolean(filters.toRow);
-
     if (format === "html") {
       return new NextResponse(html, {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": hasCustomQuery
-            ? "no-store"
-            : "public, s-maxage=120, stale-while-revalidate=600",
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -289,8 +278,15 @@ export async function GET(request: NextRequest) {
     const pdfBuffer = await renderHtmlToPdfBuffer(html, {
       landscape: orientation === "landscape",
       displayHeaderFooter: true,
-      headerTemplate: buildMasterChartRunningHeaderHtml(headerTitle, style.theme),
-      footerTemplate: buildMasterChartRunningFooterHtml(style.theme),
+      headerTemplate: buildMasterChartRunningHeaderHtml(
+        headerTitle,
+        style.theme,
+        style.accentColor
+      ),
+      footerTemplate: buildMasterChartRunningFooterHtml(
+        style.theme,
+        style.accentColor
+      ),
       margin: resolvePdfPageMargins(style.marginPreset),
       preferCSSPageSize: false,
     });
@@ -302,9 +298,7 @@ export async function GET(request: NextRequest) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": hasCustomQuery
-          ? "no-store"
-          : "public, s-maxage=300, stale-while-revalidate=1800",
+        "Cache-Control": "no-store",
       },
     });
   } catch (err) {
