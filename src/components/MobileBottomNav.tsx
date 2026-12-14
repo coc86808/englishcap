@@ -19,7 +19,7 @@ export function MobileBottomNav() {
   const tabs = [
     {
       href: "/",
-      label: t("mobNavStudio"),
+      label: user ? t("mobNavHome") : t("mobNavStudio"),
       icon: (
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="14" height="14" rx="2.5" />

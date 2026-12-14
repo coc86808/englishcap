@@ -45,7 +45,7 @@ export function Header() {
   const showBook = Boolean(settings?.bookPublished || user?.role === "ADMIN");
 
   const primaryNavItems = [
-    { href: "/", label: t("navStudio") },
+    { href: "/", label: user ? t("navWorkspace") : t("navStudio") },
     { href: "/packs", label: t("navPacks") },
     { href: "/study", label: t("navStudy") },
     ...(showBook
