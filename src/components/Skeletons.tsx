@@ -486,3 +486,142 @@ export function ProfilePageSkeleton() {
   );
 }
 
+export function StudioSectionSkeleton() {
+  return (
+    <section style={{ marginTop: 48 }} aria-busy="true">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 18 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+          <Block width={270} height={26} style={{ maxWidth: "85%" }} />
+          <Block width={440} height={14} style={{ maxWidth: "95%" }} />
+        </div>
+        <Block width={86} height={28} pill />
+      </div>
+
+      <div className={styles.studioGrid}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="paper-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+            <Block width={220} height={34} style={{ borderRadius: 10 }} />
+            <div style={{ display: "flex", gap: 10 }}>
+              <Block width="100%" height={42} style={{ borderRadius: 10 }} />
+              <Block width={140} height={42} style={{ borderRadius: 10, flexShrink: 0 }} />
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {[0, 1, 2, 3].map((i) => (
+                <Block key={i} width={78} height={24} pill />
+              ))}
+            </div>
+          </div>
+          {[0, 1].map((i) => (
+            <div key={i} className="paper-card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+              <Block width={160} height={22} />
+              <Block width={190} height={18} />
+              <Block width="82%" height={14} />
+            </div>
+          ))}
+        </div>
+
+        <div className="paper-card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+          <Block width={210} height={20} />
+          <Block width="100%" height={240} style={{ borderRadius: 10 }} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <Block width="100%" height={36} style={{ borderRadius: 10 }} />
+            <Block width="100%" height={36} style={{ borderRadius: 10 }} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function EditorialSectionSkeleton() {
+  return (
+    <section style={{ marginTop: 52 }} aria-busy="true">
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
+        <Block width={240} height={26} style={{ maxWidth: "85%" }} />
+        <Block width={420} height={14} style={{ maxWidth: "95%" }} />
+      </div>
+      <div className={styles.studyThreeCol}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="paper-card" style={{ padding: 22, display: "flex", flexDirection: "column", gap: 10 }}>
+            <Block width={34} height={14} />
+            <Block width="72%" height={20} />
+            <Block width="94%" height={13} />
+            <Block width="80%" height={13} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function LessonPassageSkeleton() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 10 }} aria-busy="true">
+      <Block width="96%" height={15} />
+      <Block width="92%" height={15} />
+      <Block width="100%" height={15} />
+      <Block width="87%" height={15} />
+      <Block width="66%" height={15} />
+      <div style={{ height: 4 }} />
+      <Block width="95%" height={15} />
+      <Block width="89%" height={15} />
+      <Block width="98%" height={15} />
+      <Block width="72%" height={15} />
+    </div>
+  );
+}
+
+export function ChartRowsMoreSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div
+      className="paper-card"
+      style={{ marginTop: 12, padding: 14, display: "flex", flexDirection: "column", gap: 12, overflow: "hidden" }}
+      aria-busy="true"
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <div
+          key={i}
+          style={{
+            display: "grid",
+            gridTemplateColumns: "48px minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.2fr) 72px",
+            gap: 10,
+            alignItems: "center",
+            paddingBottom: i < count - 1 ? 10 : 0,
+            borderBottom: i < count - 1 ? "1px solid var(--border)" : "none",
+          }}
+        >
+          <Block width={40} height={14} />
+          <Block width="85%" height={22} />
+          <Block width="90%" height={16} />
+          <Block width="80%" height={16} />
+          <Block width="100%" height={26} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function CardBatchSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 14 }} aria-busy="true">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="paper-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", gap: 6 }}>
+              <Block width={54} height={22} pill />
+              <Block width={118} height={22} pill />
+              <Block width={132} height={22} pill />
+            </div>
+            <Block width={104} height={28} />
+          </div>
+          <Block width="88%" height={18} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+            <Block width="100%" height={40} style={{ borderRadius: 8 }} />
+            <Block width="100%" height={40} style={{ borderRadius: 8 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+

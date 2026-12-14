@@ -10,6 +10,8 @@ import { PrintLayout } from "@/lib/pdfLayout";
 const LANG_STORAGE_KEY = "englishcap_lang";
 const THEME_STORAGE_KEY = "englishcap_theme";
 const GUEST_DECK_STORAGE_KEY = "englishcap_guest_deck";
+const SETTINGS_CACHE_KEY = "englishcap_settings_cache";
+const AUTH_HINT_KEY = "englishcap_auth_hint";
 
 export type Theme = "light" | "dark";
 
@@ -27,6 +29,7 @@ interface AppContextValue {
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   user: ClientUser | null;
   authLoading: boolean;
+  hasAuthHint: boolean;
   refreshUser: () => Promise<ClientUser | null>;
   logout: () => Promise<void>;
   settings: PublicStoreSettings | null;
@@ -54,6 +57,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("light");
   const [user, setUser] = useState<ClientUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [hasAuthHint, setHasAuthHint] = useState(false);
   const [settings, setSettings] = useState<PublicStoreSettings | null>(null);
 
   const [studioDeckTitle, setStudioDeckTitle] = useState("HSC Vocabulary Deck");
@@ -94,8 +98,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (typeof parsed?.title === "string") setStudioDeckTitle(parsed.title);
         if (Array.isArray(parsed?.cards)) setStudioCards(parsed.cards);
       }
+
+      if (localStorage.getItem(AUTH_HINT_KEY) === "1") {
+        setHasAuthHint(true);
+      }
+
+      const cachedSettings = sessionStorage.getItem(SETTINGS_CACHE_KEY);
+      if (cachedSettings) {
+        const parsedSettings = JSON.parse(cachedSettings);
+        if (parsedSettings && typeof parsedSettings === "object") {
+          setSettings(parsedSettings);
+        }
+      }
     } catch {
-      // ignore localStorage errors
+      // ignore localStorage/sessionStorage errors
     }
     setHydrated(true);
   }, []);
@@ -152,8 +168,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
       const data = await res.json();
-      setUser(data.user || null);
-      return data.user || null;
+      const nextUser = data.user || null;
+      setUser(nextUser);
+      setHasAuthHint(Boolean(nextUser));
+      try {
+        if (nextUser) {
+          localStorage.setItem(AUTH_HINT_KEY, "1");
+        } else {
+          localStorage.removeItem(AUTH_HINT_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return nextUser;
     } catch {
       setUser(null);
       return null;
@@ -164,10 +191,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSettings = useCallback(async () => {
     try {
-      const res = await fetch("/api/settings", { cache: "no-store" });
+      const res = await fetch("/api/settings");
       if (res.ok) {
         const data = await res.json();
-        setSettings(data.settings || null);
+        const nextSettings = data.settings || null;
+        setSettings(nextSettings);
+        try {
+          if (nextSettings) {
+            sessionStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(nextSettings));
+          }
+        } catch {
+          // ignore storage errors
+        }
       }
     } catch {
       // ignore
@@ -182,6 +217,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setHasAuthHint(false);
+    try {
+      localStorage.removeItem(AUTH_HINT_KEY);
+    } catch {
+      // ignore storage errors
+    }
     router.refresh();
   }, [router]);
 
@@ -284,6 +325,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const handleAuthSuccess = useCallback(
     async (loggedInUser: ClientUser) => {
       setUser(loggedInUser);
+      setHasAuthHint(true);
+      try {
+        localStorage.setItem(AUTH_HINT_KEY, "1");
+      } catch {
+        // ignore storage errors
+      }
       setAuthModalOpen(false);
 
       // Auto-sync guest deck to DB if cards exist
@@ -325,6 +372,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         t,
         user,
         authLoading,
+        hasAuthHint,
         refreshUser,
         logout,
         settings,

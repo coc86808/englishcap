@@ -41,7 +41,7 @@ export function ReadyPacksSection({ mode }: ReadyPacksSectionProps) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetch("/api/packs", { cache: "no-store" })
+    fetch("/api/packs")
       .then((res) => res.json())
       .then((data) => {
         if (active && Array.isArray(data?.packs)) {

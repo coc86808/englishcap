@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -12,10 +13,22 @@ import {
   getFirstName,
   getTimeGreetingKey,
 } from "@/lib/signedInWorkspace";
-import { FlashcardStudioWorkbench } from "@/components/FlashcardStudioWorkbench";
 import { ReadyPacksSection } from "@/components/ReadyPacksSection";
 import { UserProgressGraph } from "@/components/UserProgressGraph";
+import { LazySection } from "@/components/ProgressiveLoad";
+import { PackCardSkeleton, StudioSectionSkeleton } from "@/components/Skeletons";
 import styles from "./SignedInWorkspace.module.css";
+
+const FlashcardStudioWorkbench = dynamic(
+  () =>
+    import("@/components/FlashcardStudioWorkbench").then(
+      (m) => m.FlashcardStudioWorkbench
+    ),
+  {
+    ssr: false,
+    loading: () => <StudioSectionSkeleton />,
+  }
+);
 
 interface WorkspaceProfileSummary {
   profile: {
@@ -59,6 +72,7 @@ export function SignedInWorkspace() {
   const [summary, setSummary] = useState<WorkspaceProfileSummary | null>(null);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [studioStatusMsg, setStudioStatusMsg] = useState("");
+  const [studioForceMount, setStudioForceMount] = useState(false);
   const [progressRefreshKey, setProgressRefreshKey] = useState(0);
   const singleInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -108,11 +122,12 @@ export function SignedInWorkspace() {
   const latestOrder = summary?.recentOrders?.[0] || null;
 
   function scrollToStudio(focusInput = true) {
+    setStudioForceMount(true);
     const el = document.getElementById("studio-workbench");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
       if (focusInput) {
-        setTimeout(() => singleInputRef.current?.focus(), 340);
+        setTimeout(() => singleInputRef.current?.focus(), 420);
       }
     }
   }
@@ -479,19 +494,45 @@ export function SignedInWorkspace() {
         </section>
 
         {/* Band 3: Flashcard Studio & Live A4 Workbench */}
-        <FlashcardStudioWorkbench
-          singleInputRef={singleInputRef}
-          externalStatusMsg={studioStatusMsg}
-          onDeckSaved={() => {
-            loadWorkspaceData();
-            setProgressRefreshKey((k) => k + 1);
-          }}
-          sectionClassName={styles.studioWrap}
-        />
+        <LazySection
+          id="studio-workbench"
+          forceMount={studioForceMount}
+          rootMargin="280px 0px"
+          fallback={<StudioSectionSkeleton />}
+        >
+          <FlashcardStudioWorkbench
+            sectionId=""
+            singleInputRef={singleInputRef}
+            externalStatusMsg={studioStatusMsg}
+            onDeckSaved={() => {
+              loadWorkspaceData();
+              setProgressRefreshKey((k) => k + 1);
+            }}
+            sectionClassName={styles.studioWrap}
+          />
+        </LazySection>
 
         {/* Band 4: 1-Click Ready-Made HSC Packs */}
         <section className={styles.packsWrap}>
-          <ReadyPacksSection mode="featured" />
+          <LazySection
+            rootMargin="240px 0px"
+            fallback={
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
+                  gap: 18,
+                }}
+              >
+                {[0, 1, 2, 3].map((i) => (
+                  <PackCardSkeleton key={i} />
+                ))}
+              </div>
+            }
+          >
+            <ReadyPacksSection mode="featured" />
+          </LazySection>
         </section>
       </div>
     </>

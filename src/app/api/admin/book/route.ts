@@ -3,8 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/settings";
 import { parseBoardQuestionItems, reindexAllLessonsBoardWords } from "@/lib/bookLinker";
+import { invalidateServerCache } from "@/lib/serverCache";
 
 export const dynamic = "force-dynamic";
+
+function invalidateBookCaches() {
+  invalidateServerCache("book_");
+  invalidateServerCache("store_settings");
+  invalidateServerCache("study_curriculum");
+  invalidateServerCache("master_charts_");
+}
 
 export async function GET() {
   const { error } = await requireAdmin();
@@ -49,6 +57,7 @@ export async function POST(req: NextRequest) {
         where: { id: 1 },
         data: { bookPublished },
       });
+      invalidateBookCaches();
       return NextResponse.json({ ok: true, bookPublished });
     }
 
@@ -64,6 +73,7 @@ export async function POST(req: NextRequest) {
         update: { titleEn, titleBn, orderIndex: unitNumber },
         create: { unitNumber, titleEn, titleBn, orderIndex: unitNumber },
       });
+      invalidateBookCaches();
       return NextResponse.json({ unit }, { status: 201 });
     }
 
@@ -92,6 +102,7 @@ export async function POST(req: NextRequest) {
           });
 
       await reindexAllLessonsBoardWords();
+      invalidateBookCaches();
       return NextResponse.json({ lesson }, { status: 201 });
     }
 
@@ -130,6 +141,7 @@ export async function POST(req: NextRequest) {
           });
 
       const reindexed = await reindexAllLessonsBoardWords();
+      invalidateBookCaches();
       return NextResponse.json({ question, reindexedLessons: reindexed }, { status: 201 });
     }
 
@@ -161,6 +173,7 @@ export async function DELETE(req: NextRequest) {
     } else {
       return NextResponse.json({ error: "Invalid delete type." }, { status: 400 });
     }
+    invalidateBookCaches();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Admin book delete error:", err);

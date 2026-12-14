@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { getStoreSettings } from "@/lib/settings";
 import { parsePricingTiers } from "@/lib/pricing";
+import { invalidateServerCache } from "@/lib/serverCache";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,11 @@ export async function PATCH(req: NextRequest) {
           typeof body?.bookPublished === "boolean" ? body.bookPublished : current.bookPublished,
       },
     });
+
+    invalidateServerCache("store_settings");
+    invalidateServerCache("ready_packs");
+    invalidateServerCache("book_");
+    invalidateServerCache("study_curriculum");
 
     const updated = await getStoreSettings();
     return NextResponse.json({ settings: updated });

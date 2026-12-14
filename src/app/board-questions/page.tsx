@@ -13,9 +13,12 @@ import {
 } from "@/lib/masterChartEnricher";
 import { recordStudyProgress } from "@/lib/trackProgress";
 import { HighlightedText } from "@/components/ExamQuestionModal";
+import { LoadMoreFooter } from "@/components/ProgressiveLoad";
 import {
   AdmissionListSkeleton,
   BoardQuestionsSkeleton,
+  CardBatchSkeleton,
+  ChartRowsMoreSkeleton,
   MasterChartSkeleton,
 } from "@/components/Skeletons";
 import styles from "./page.module.css";
@@ -210,8 +213,11 @@ function BoardQuestionsContent() {
   const initialChartHighlight = searchParams.get("highlight") || "";
 
   const [activeTab, setActiveTab] = useState<"hsc" | "admission" | "charts">(initialTab);
-  const [loading, setLoading] = useState(true);
-  const [bookPublished, setBookPublished] = useState(false);
+  const [hscLoading, setHscLoading] = useState(initialTab === "hsc");
+  const [hscLoaded, setHscLoaded] = useState(false);
+  const [hscLoadingMore, setHscLoadingMore] = useState(false);
+  const [hscVisibleCount, setHscVisibleCount] = useState(6);
+  const [bookPublished, setBookPublished] = useState(true);
 
   // HSC Board State
   const [hscQuestions, setHscQuestions] = useState<BoardQuestionRecord[]>([]);
@@ -235,6 +241,7 @@ function BoardQuestionsContent() {
   const [fromSource, setFromSource] = useState(initialFrom);
 
   const [admLoading, setAdmLoading] = useState(false);
+  const [admLoadingMore, setAdmLoadingMore] = useState(false);
   const [admQuestions, setAdmQuestions] = useState<AdmissionQuestionDto[]>([]);
   const [admTotal, setAdmTotal] = useState(1320);
   const [admTotalPages, setAdmTotalPages] = useState(1);
@@ -253,6 +260,9 @@ function BoardQuestionsContent() {
   const [chartSearch, setChartSearch] = useState("");
   const [chartHighlight, setChartHighlight] = useState(initialChartHighlight);
   const [chartLoading, setChartLoading] = useState(false);
+  const [chartLoadingMore, setChartLoadingMore] = useState(false);
+  const [chartHasMore, setChartHasMore] = useState(false);
+  const [chartTotal, setChartTotal] = useState(0);
   const [chartEntries, setChartEntries] = useState<MasterChartEntryDto[]>([]);
   const [chartCounts, setChartCounts] = useState<ChartCountsDto>({
     SYN_ANT_A: 203,
@@ -322,16 +332,23 @@ function BoardQuestionsContent() {
     }
   }, [searchParams]);
 
-  // Initial HSC Board Questions load
+  // Lazy HSC Board Questions load (scoped payload, only fetched when HSC tab opens)
   useEffect(() => {
-    fetch("/api/book", { cache: "no-store" })
+    if (activeTab !== "hsc" || hscLoaded) return;
+    setHscLoading(true);
+    fetch("/api/book?scope=board")
       .then((r) => r.json())
       .then((data) => {
         setBookPublished(Boolean(data.bookPublished));
         setHscQuestions(data.boardQuestions || []);
+        setHscLoaded(true);
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => setHscLoading(false));
+  }, [activeTab, hscLoaded]);
+
+  useEffect(() => {
+    setHscVisibleCount(6);
+  }, [boardFilter, hscSearch]);
 
   // Debounce Admission search input
   useEffect(() => {
@@ -350,7 +367,7 @@ function BoardQuestionsContent() {
     return () => clearTimeout(timer);
   }, [chartSearchInput]);
 
-  // Fetch Admission MCQs
+  // Fetch initial batch of Admission MCQs (15 items per batch)
   const fetchAdmission = useCallback(async () => {
     setAdmLoading(true);
     try {
@@ -361,25 +378,69 @@ function BoardQuestionsContent() {
       if (admSearch) params.set("q", admSearch);
       if (focusId) params.set("questionId", focusId);
       if (focusWord) params.set("word", focusWord);
-      params.set("page", String(admPage));
-      params.set("limit", "25");
+      params.set("page", "1");
+      params.set("limit", "15");
 
-      const res = await fetch(`/api/admission-questions?${params.toString()}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(`/api/admission-questions?${params.toString()}`);
       const data = await res.json();
       if (res.ok) {
         setAdmQuestions(data.questions || []);
+        setAdmPage(1);
         setAdmTotal(data.total ?? 0);
         setAdmTotalPages(data.totalPages ?? 1);
-        setAdmFacets(data.facets || { topics: [], universities: [], sessions: [] });
+        if (data.facets) {
+          setAdmFacets(data.facets);
+        }
         setFocusQuestion(data.focusQuestion || null);
         setRelatedMatches(data.relatedWordMatches || []);
       }
     } finally {
       setAdmLoading(false);
     }
-  }, [admTopic, admUniversity, admSession, admSearch, admPage, focusId, focusWord]);
+  }, [admTopic, admUniversity, admSession, admSearch, focusId, focusWord]);
+
+  const loadMoreAdmission = useCallback(async () => {
+    if (admLoadingMore || admLoading || admPage >= admTotalPages) return;
+    const nextPage = admPage + 1;
+    setAdmLoadingMore(true);
+    try {
+      const params = new URLSearchParams();
+      if (admTopic && admTopic !== "ALL") params.set("topic", admTopic);
+      if (admUniversity && admUniversity !== "ALL") params.set("university", admUniversity);
+      if (admSession && admSession !== "ALL") params.set("session", admSession);
+      if (admSearch) params.set("q", admSearch);
+      params.set("page", String(nextPage));
+      params.set("limit", "15");
+      params.set("skipFacets", "1");
+
+      const res = await fetch(`/api/admission-questions?${params.toString()}`);
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.questions)) {
+        setAdmQuestions((prev) => {
+          const seen = new Set(prev.map((q) => q.id));
+          const additions = (data.questions as AdmissionQuestionDto[]).filter(
+            (q) => !seen.has(q.id)
+          );
+          return [...prev, ...additions];
+        });
+        setAdmPage(nextPage);
+        setAdmTotal(data.total ?? admTotal);
+        setAdmTotalPages(data.totalPages ?? admTotalPages);
+      }
+    } finally {
+      setAdmLoadingMore(false);
+    }
+  }, [
+    admLoadingMore,
+    admLoading,
+    admPage,
+    admTotalPages,
+    admTopic,
+    admUniversity,
+    admSession,
+    admSearch,
+    admTotal,
+  ]);
 
   useEffect(() => {
     if (activeTab === "admission") {
@@ -387,7 +448,7 @@ function BoardQuestionsContent() {
     }
   }, [activeTab, fetchAdmission]);
 
-  // Fetch Master Charts
+  // Fetch initial batch of Master Charts (30 rows, expands automatically for deep-link highlights)
   const fetchCharts = useCallback(async () => {
     setChartLoading(true);
     try {
@@ -396,13 +457,15 @@ function BoardQuestionsContent() {
       if (chartPart !== "ALL") params.set("part", chartPart);
       if (chartSearch) params.set("q", chartSearch);
       if (chartHighlight) params.set("highlight", chartHighlight);
+      params.set("offset", "0");
+      params.set("limit", "30");
 
-      const res = await fetch(`/api/master-charts?${params.toString()}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(`/api/master-charts?${params.toString()}`);
       const data = await res.json();
       if (res.ok) {
         setChartEntries(data.entries || []);
+        setChartTotal(data.total ?? (data.entries?.length || 0));
+        setChartHasMore(Boolean(data.hasMore));
         if (data.counts) setChartCounts(data.counts);
         setHighlightEntryId(data.highlightEntryId || null);
       }
@@ -410,6 +473,58 @@ function BoardQuestionsContent() {
       setChartLoading(false);
     }
   }, [chartType, chartPart, chartSearch, chartHighlight]);
+
+  const loadMoreCharts = useCallback(async () => {
+    if (chartLoadingMore || chartLoading || !chartHasMore) return;
+    setChartLoadingMore(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("chart", chartType);
+      if (chartPart !== "ALL") params.set("part", chartPart);
+      if (chartSearch) params.set("q", chartSearch);
+      params.set("offset", String(chartEntries.length));
+      params.set("limit", "30");
+
+      const res = await fetch(`/api/master-charts?${params.toString()}`);
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.entries)) {
+        setChartEntries((prev) => {
+          const seen = new Set(prev.map((e) => e.id));
+          const additions = (data.entries as MasterChartEntryDto[]).filter(
+            (e) => !seen.has(e.id)
+          );
+          return [...prev, ...additions];
+        });
+        setChartTotal(data.total ?? chartTotal);
+        setChartHasMore(Boolean(data.hasMore));
+      }
+    } finally {
+      setChartLoadingMore(false);
+    }
+  }, [chartLoadingMore, chartLoading, chartHasMore, chartType, chartPart, chartSearch, chartEntries.length, chartTotal]);
+
+  const showAllCharts = useCallback(async () => {
+    if (chartLoadingMore || chartLoading || !chartHasMore) return;
+    setChartLoadingMore(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("chart", chartType);
+      if (chartPart !== "ALL") params.set("part", chartPart);
+      if (chartSearch) params.set("q", chartSearch);
+      if (chartHighlight) params.set("highlight", chartHighlight);
+      params.set("all", "1");
+
+      const res = await fetch(`/api/master-charts?${params.toString()}`);
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.entries)) {
+        setChartEntries(data.entries);
+        setChartTotal(data.total ?? data.entries.length);
+        setChartHasMore(false);
+      }
+    } finally {
+      setChartLoadingMore(false);
+    }
+  }, [chartLoadingMore, chartLoading, chartHasMore, chartType, chartPart, chartSearch, chartHighlight]);
 
   useEffect(() => {
     if (activeTab === "charts") {
@@ -424,14 +539,14 @@ function BoardQuestionsContent() {
   }, [focusQuestion]);
 
   useEffect(() => {
-    if (activeTab !== "charts" || loading || chartLoading || !highlightEntryId) {
+    if (activeTab !== "charts" || chartLoading || !highlightEntryId) {
       return;
     }
     const timer = setTimeout(() => {
       highlightRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 60);
     return () => clearTimeout(timer);
-  }, [highlightEntryId, chartEntries, loading, chartLoading, activeTab]);
+  }, [highlightEntryId, chartEntries, chartLoading, activeTab]);
 
   const boards = useMemo(() => {
     const s = new Set(hscQuestions.map((q) => q.boardCode));
@@ -464,13 +579,27 @@ function BoardQuestionsContent() {
     );
   }, [hscQuestions, hscFocusId]);
 
+  // Expand HSC slice automatically if deep-linked focus question is past current batch
   useEffect(() => {
-    if (activeTab !== "hsc" || loading || !focusedHscQuestion) return;
+    if (!focusedHscQuestion) return;
+    const idx = filteredHsc.findIndex((q) => q.id === focusedHscQuestion.id);
+    if (idx >= 0 && idx >= hscVisibleCount) {
+      setHscVisibleCount(idx + 1);
+    }
+  }, [focusedHscQuestion, filteredHsc, hscVisibleCount]);
+
+  const visibleHscQuestions = useMemo(
+    () => filteredHsc.slice(0, hscVisibleCount),
+    [filteredHsc, hscVisibleCount]
+  );
+
+  useEffect(() => {
+    if (activeTab !== "hsc" || hscLoading || !focusedHscQuestion) return;
     const timer = setTimeout(() => {
       hscFocusRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 80);
     return () => clearTimeout(timer);
-  }, [activeTab, loading, focusedHscQuestion]);
+  }, [activeTab, hscLoading, focusedHscQuestion, visibleHscQuestions.length]);
 
   const quizStats = useMemo(() => {
     const vals = Object.values(selectedAnswers);
@@ -584,11 +713,7 @@ function BoardQuestionsContent() {
     }
   }
 
-  if (loading) {
-    return <BoardQuestionsSkeleton />;
-  }
-
-  if (!bookPublished && hscQuestions.length === 0 && activeTab === "hsc") {
+  if (!bookPublished && hscLoaded && hscQuestions.length === 0 && activeTab === "hsc") {
     return (
       <div className="container page-shell" style={{ maxWidth: 640, textAlign: "center" }}>
         <div className="paper-card-dashed" style={{ padding: 36 }}>
@@ -616,7 +741,7 @@ function BoardQuestionsContent() {
           onClick={() => setActiveTab("hsc")}
         >
           <span>{t("tabHscBoard")}</span>
-          <span className="badge badge-danger">{hscQuestions.length}</span>
+          {hscLoaded && <span className="badge badge-danger">{hscQuestions.length}</span>}
         </button>
         <button
           type="button"
@@ -699,83 +824,114 @@ function BoardQuestionsContent() {
             </select>
           </div>
 
-          {filteredHsc.length === 0 ? (
+          {hscLoading ? (
+            <CardBatchSkeleton count={3} />
+          ) : filteredHsc.length === 0 ? (
             <div className="paper-card-dashed" style={{ padding: 32, textAlign: "center", color: "var(--ink-muted)" }}>
               No board questions match your filter.
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {filteredHsc.map((q) => {
-                const isFocused = Boolean(
-                  focusedHscQuestion && q.id === focusedHscQuestion.id
-                );
-                return (
-                  <div
-                    key={q.id}
-                    id={`hsc-q-${q.id}`}
-                    ref={isFocused ? hscFocusRef : undefined}
-                    data-hsc-focused={isFocused ? "true" : undefined}
-                    className={`paper-card ${isFocused ? styles.hscCardFocused : ""}`}
-                    style={{ padding: 22 }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        <span className="badge badge-danger">{q.boardLabel}</span>
-                        <span className="badge">{q.items.length} words</span>
+            <>
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {visibleHscQuestions.map((q) => {
+                  const isFocused = Boolean(
+                    focusedHscQuestion && q.id === focusedHscQuestion.id
+                  );
+                  return (
+                    <div
+                      key={q.id}
+                      id={`hsc-q-${q.id}`}
+                      ref={isFocused ? hscFocusRef : undefined}
+                      data-hsc-focused={isFocused ? "true" : undefined}
+                      className={`paper-card ${isFocused ? styles.hscCardFocused : ""}`}
+                      style={{ padding: 22 }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <span className="badge badge-danger">{q.boardLabel}</span>
+                          <span className="badge">{q.items.length} words</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={addingBoardId === q.id}
+                          onClick={() => addQuestionWords(q)}
+                        >
+                          {addingBoardId === q.id ? "Adding..." : `+ Add All ${q.items.length} Words to Flashcards`}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={addingBoardId === q.id}
-                        onClick={() => addQuestionWords(q)}
-                      >
-                        {addingBoardId === q.id ? "Adding..." : `+ Add All ${q.items.length} Words to Flashcards`}
-                      </button>
-                    </div>
 
-                    <p style={{ fontSize: "0.96rem", lineHeight: 1.75, marginBottom: 14 }}>
-                      {isFocused && hscFocusWord ? (
-                        <HighlightedText
-                          text={q.passageText}
-                          terms={[hscFocusWord]}
-                          primaryWord={hscFocusWord}
-                        />
-                      ) : (
-                        q.passageText
-                      )}
-                    </p>
+                      <p style={{ fontSize: "0.96rem", lineHeight: 1.75, marginBottom: 14 }}>
+                        {isFocused && hscFocusWord ? (
+                          <HighlightedText
+                            text={q.passageText}
+                            terms={[hscFocusWord]}
+                            primaryWord={hscFocusWord}
+                          />
+                        ) : (
+                          q.passageText
+                        )}
+                      </p>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                      {q.items.map((it, idx) => {
-                        const isFocusedItem =
-                          isFocused &&
-                          (Boolean(
-                            hscFocusLetter &&
-                              it.letter.toLowerCase() === hscFocusLetter.toLowerCase()
-                          ) ||
-                            Boolean(
-                              hscFocusWord &&
-                                normalizeBookWord(it.word) === normalizeBookWord(hscFocusWord)
-                            ));
-                        return (
-                          <span
-                            key={idx}
-                            className={
-                              isFocusedItem
-                                ? `badge ${styles.hscItemHighlight}`
-                                : "badge badge-accent"
-                            }
-                          >
-                            ({it.letter}) {it.word} · {it.askType}
-                            {it.answer ? ` → ${it.answer}` : ""}
-                          </span>
-                        );
-                      })}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        {q.items.map((it, idx) => {
+                          const isFocusedItem =
+                            isFocused &&
+                            (Boolean(
+                              hscFocusLetter &&
+                                it.letter.toLowerCase() === hscFocusLetter.toLowerCase()
+                            ) ||
+                              Boolean(
+                                hscFocusWord &&
+                                  normalizeBookWord(it.word) === normalizeBookWord(hscFocusWord)
+                              ));
+                          return (
+                            <span
+                              key={idx}
+                              className={
+                                isFocusedItem
+                                  ? `badge ${styles.hscItemHighlight}`
+                                  : "badge badge-accent"
+                              }
+                            >
+                              ({it.letter}) {it.word} · {it.askType}
+                              {it.answer ? ` → ${it.answer}` : ""}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+
+              {filteredHsc.length > 6 && (
+                <LoadMoreFooter
+                  autoLoadOnScroll
+                  buttonId="hsc-load-more-btn"
+                  loadedCount={visibleHscQuestions.length}
+                  totalCount={filteredHsc.length}
+                  hasMore={visibleHscQuestions.length < filteredHsc.length}
+                  loading={hscLoadingMore}
+                  onLoadMore={() => {
+                    setHscLoadingMore(true);
+                    requestAnimationFrame(() => {
+                      setHscVisibleCount((c) => Math.min(filteredHsc.length, c + 6));
+                      setHscLoadingMore(false);
+                    });
+                  }}
+                  buttonLabel={t("loadMoreQuestions", {
+                    count: Math.min(6, filteredHsc.length - visibleHscQuestions.length),
+                  })}
+                  loadingLabel={t("loadingMore")}
+                  showingText={t("showingCountOf", {
+                    loaded: visibleHscQuestions.length,
+                    total: filteredHsc.length,
+                  })}
+                  loadingSkeleton={<CardBatchSkeleton count={2} />}
+                />
+              )}
+            </>
           )}
         </>
       ) : activeTab === "charts" ? (
@@ -1216,6 +1372,32 @@ function BoardQuestionsContent() {
               </div>
             </div>
           )}
+
+          {!chartLoading && chartEntries.length > 0 && (
+            <LoadMoreFooter
+              autoLoadOnScroll
+              buttonId="charts-load-more-btn"
+              loadedCount={chartEntries.length}
+              totalCount={chartTotal || chartEntries.length}
+              hasMore={chartHasMore}
+              loading={chartLoadingMore}
+              onLoadMore={loadMoreCharts}
+              showAllLabel={chartHasMore ? t("showAllBtn") : undefined}
+              onShowAll={chartHasMore ? showAllCharts : undefined}
+              buttonLabel={t("loadMoreEntries", {
+                count: Math.min(
+                  30,
+                  Math.max(1, (chartTotal || chartEntries.length) - chartEntries.length)
+                ),
+              })}
+              loadingLabel={t("loadingMore")}
+              showingText={t("showingCountOf", {
+                loaded: chartEntries.length,
+                total: chartTotal || chartEntries.length,
+              })}
+              loadingSkeleton={<ChartRowsMoreSkeleton count={4} />}
+            />
+          )}
         </>
       ) : (
         <>
@@ -1585,35 +1767,24 @@ function BoardQuestionsContent() {
                 })}
               </div>
 
-              <div className={styles.paginationRow}>
-                <span style={{ fontSize: "0.86rem", color: "var(--ink-muted)" }}>
-                  Page {admPage} of {admTotalPages} · {admTotal} total MCQs
-                </span>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={admPage <= 1}
-                    onClick={() => {
-                      setAdmPage((p) => Math.max(1, p - 1));
-                      topListRef.current?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                  >
-                    ← Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={admPage >= admTotalPages}
-                    onClick={() => {
-                      setAdmPage((p) => Math.min(admTotalPages, p + 1));
-                      topListRef.current?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                  >
-                    Next →
-                  </button>
-                </div>
-              </div>
+              <LoadMoreFooter
+                autoLoadOnScroll
+                buttonId="adm-load-more-btn"
+                loadedCount={admQuestions.length}
+                totalCount={admTotal}
+                hasMore={admPage < admTotalPages}
+                loading={admLoadingMore}
+                onLoadMore={loadMoreAdmission}
+                buttonLabel={t("loadMoreMcqs", {
+                  count: Math.min(15, Math.max(1, admTotal - admQuestions.length)),
+                })}
+                loadingLabel={t("loadingMore")}
+                showingText={t("showingCountOf", {
+                  loaded: admQuestions.length,
+                  total: admTotal,
+                })}
+                loadingSkeleton={<CardBatchSkeleton count={3} />}
+              />
             </>
           )}
         </>

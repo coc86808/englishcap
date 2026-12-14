@@ -1,17 +1,34 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { ReadyPacksSection } from "@/components/ReadyPacksSection";
 import { HeroCardShowcase } from "@/components/HeroCardShowcase";
 import { ScrollReveal, AnimatedStatNumber } from "@/components/HomeMotion";
-import { FlashcardStudioWorkbench } from "@/components/FlashcardStudioWorkbench";
 import { SignedInWorkspace } from "@/components/SignedInWorkspace";
+import { LazySection } from "@/components/ProgressiveLoad";
+import {
+  EditorialSectionSkeleton,
+  PackCardSkeleton,
+  StudioSectionSkeleton,
+} from "@/components/Skeletons";
 import { ClientFlashcard } from "@/lib/types";
 import { DEFAULT_PRICING_CONFIG, toPricingConfig } from "@/lib/pricing";
 
 import styles from "./page.module.css";
+
+const FlashcardStudioWorkbench = dynamic(
+  () =>
+    import("@/components/FlashcardStudioWorkbench").then(
+      (m) => m.FlashcardStudioWorkbench
+    ),
+  {
+    ssr: false,
+    loading: () => <StudioSectionSkeleton />,
+  }
+);
 
 function HomeAuthLoadingShell() {
   return (
@@ -39,11 +56,13 @@ export default function StudioHomePage() {
     t,
     user,
     authLoading,
+    hasAuthHint,
     settings,
     addCardsToStudio,
   } = useApp();
 
   const [heroStatusMsg, setHeroStatusMsg] = useState("");
+  const [studioForceMount, setStudioForceMount] = useState(false);
   const singleInputRef = useRef<HTMLInputElement | null>(null);
 
   const pricingConfig = useMemo(
@@ -100,20 +119,22 @@ export default function StudioHomePage() {
     return <SignedInWorkspace />;
   }
 
-  // Prevent flashing the guest marketing landing page while checking session
-  if (authLoading) {
+  // Only show full-page auth shell when an auth session hint exists
+  if (authLoading && hasAuthHint) {
     return <HomeAuthLoadingShell />;
   }
 
   function scrollToStudio() {
+    setStudioForceMount(true);
     const el = document.getElementById("studio-workbench");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(() => singleInputRef.current?.focus(), 350);
+      setTimeout(() => singleInputRef.current?.focus(), 420);
     }
   }
 
   function handleHeroAddCard(card: Omit<ClientFlashcard, "id">) {
+    setStudioForceMount(true);
     addCardsToStudio([card]);
     setHeroStatusMsg(
       lang === "bn"
@@ -245,135 +266,169 @@ export default function StudioHomePage() {
         </section>
 
         {/* Band 3: Flashcard Studio & Live A4 Workbench */}
-        <FlashcardStudioWorkbench
-          singleInputRef={singleInputRef}
-          externalStatusMsg={heroStatusMsg}
-        />
+        <LazySection
+          id="studio-workbench"
+          forceMount={studioForceMount}
+          rootMargin="280px 0px"
+          fallback={<StudioSectionSkeleton />}
+        >
+          <FlashcardStudioWorkbench
+            sectionId=""
+            singleInputRef={singleInputRef}
+            externalStatusMsg={heroStatusMsg}
+          />
+        </LazySection>
 
         {/* Band 4: 1-Click Ready-Made HSC Packs */}
         <section className={styles.sectionBlock}>
-          <ScrollReveal distance="sm">
-            <ReadyPacksSection mode="featured" />
-          </ScrollReveal>
+          <LazySection
+            rootMargin="240px 0px"
+            fallback={
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
+                  gap: 18,
+                }}
+              >
+                {[0, 1, 2, 3].map((i) => (
+                  <PackCardSkeleton key={i} />
+                ))}
+              </div>
+            }
+          >
+            <ScrollReveal distance="sm">
+              <ReadyPacksSection mode="featured" />
+            </ScrollReveal>
+          </LazySection>
         </section>
 
-        {/* Band 5A: How EnglishCap Works */}
-        <section id="how-it-works" className={styles.sectionBlock}>
-          <ScrollReveal distance="sm">
-            <div className={styles.sectionHeaderRow}>
-              <div>
-                <h2 className={styles.sectionTitle}>{t("howItWorksTitle")}</h2>
-                <p className={styles.sectionLead}>{t("homeHowSub")}</p>
+        {/* Band 5: How It Works & Transparent Printed Pricing */}
+        <LazySection
+          rootMargin="220px 0px"
+          fallback={<EditorialSectionSkeleton />}
+        >
+          <>
+            {/* Band 5A: How EnglishCap Works */}
+            <section id="how-it-works" className={styles.sectionBlock}>
+              <ScrollReveal distance="sm">
+                <div className={styles.sectionHeaderRow}>
+                  <div>
+                    <h2 className={styles.sectionTitle}>{t("howItWorksTitle")}</h2>
+                    <p className={styles.sectionLead}>{t("homeHowSub")}</p>
+                  </div>
+                </div>
+              </ScrollReveal>
+              <div className={styles.stepsGrid}>
+                <ScrollReveal delayMs={0} distance="md" className={styles.gridRevealItem}>
+                  <div className={`paper-card ${styles.stepCard}`}>
+                    <span className={styles.stepNum}>01</span>
+                    <h3>{t("step1Title")}</h3>
+                    <p>{t("step1Desc")}</p>
+                  </div>
+                </ScrollReveal>
+                <ScrollReveal delayMs={95} distance="md" className={styles.gridRevealItem}>
+                  <div className={`paper-card ${styles.stepCard}`}>
+                    <span className={styles.stepNum}>02</span>
+                    <h3>{t("step2Title")}</h3>
+                    <p>{t("step2Desc")}</p>
+                  </div>
+                </ScrollReveal>
+                <ScrollReveal delayMs={190} distance="md" className={styles.gridRevealItem}>
+                  <div className={`paper-card ${styles.stepCard}`}>
+                    <span className={styles.stepNum}>03</span>
+                    <h3>{t("step3Title")}</h3>
+                    <p>{t("step3Desc")}</p>
+                  </div>
+                </ScrollReveal>
               </div>
-            </div>
-          </ScrollReveal>
-          <div className={styles.stepsGrid}>
-            <ScrollReveal delayMs={0} distance="md" className={styles.gridRevealItem}>
-              <div className={`paper-card ${styles.stepCard}`}>
-                <span className={styles.stepNum}>01</span>
-                <h3>{t("step1Title")}</h3>
-                <p>{t("step1Desc")}</p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal delayMs={95} distance="md" className={styles.gridRevealItem}>
-              <div className={`paper-card ${styles.stepCard}`}>
-                <span className={styles.stepNum}>02</span>
-                <h3>{t("step2Title")}</h3>
-                <p>{t("step2Desc")}</p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal delayMs={190} distance="md" className={styles.gridRevealItem}>
-              <div className={`paper-card ${styles.stepCard}`}>
-                <span className={styles.stepNum}>03</span>
-                <h3>{t("step3Title")}</h3>
-                <p>{t("step3Desc")}</p>
-              </div>
-            </ScrollReveal>
-          </div>
-        </section>
+            </section>
 
-        {/* Band 5B: Transparent Printed Pricing + Print-Shop Quality Card */}
-        <section id="pricing" className={styles.sectionBlock}>
-          <ScrollReveal distance="sm">
-            <div className={styles.sectionHeaderRow}>
-              <div>
-                <h2 className={styles.sectionTitle}>{t("pricingTitle")}</h2>
-                <p className={styles.sectionLead}>{t("pricingSubtitle")}</p>
-              </div>
-            </div>
-          </ScrollReveal>
+            {/* Band 5B: Transparent Printed Pricing + Print-Shop Quality Card */}
+            <section id="pricing" className={styles.sectionBlock}>
+              <ScrollReveal distance="sm">
+                <div className={styles.sectionHeaderRow}>
+                  <div>
+                    <h2 className={styles.sectionTitle}>{t("pricingTitle")}</h2>
+                    <p className={styles.sectionLead}>{t("pricingSubtitle")}</p>
+                  </div>
+                </div>
+              </ScrollReveal>
 
-          <div className={styles.pricingGrid}>
-            <ScrollReveal distance="md" delayMs={0}>
-              <div>
-                <div className="paper-card table-wrap">
-                  <table className="editorial-table">
-                    <thead>
-                      <tr>
-                        <th>{t("colPack")}</th>
-                        <th>{t("colCards")}</th>
-                        <th>{t("colPrice")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pricingConfig.tiers.map((tier, i) => (
-                        <tr key={i}>
-                          <td style={{ fontWeight: 600 }}>{lang === "bn" ? tier.labelBn : tier.labelEn}</td>
-                          <td className="mono">≤ {tier.maxCards}</td>
-                          <td className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
-                            ৳{tier.priceBdt}
-                          </td>
-                        </tr>
+              <div className={styles.pricingGrid}>
+                <ScrollReveal distance="md" delayMs={0}>
+                  <div>
+                    <div className="paper-card table-wrap">
+                      <table className="editorial-table">
+                        <thead>
+                          <tr>
+                            <th>{t("colPack")}</th>
+                            <th>{t("colCards")}</th>
+                            <th>{t("colPrice")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pricingConfig.tiers.map((tier, i) => (
+                            <tr key={i}>
+                              <td style={{ fontWeight: 600 }}>{lang === "bn" ? tier.labelBn : tier.labelEn}</td>
+                              <td className="mono">≤ {tier.maxCards}</td>
+                              <td className="mono" style={{ fontWeight: 700, color: "var(--primary)" }}>
+                                ৳{tier.priceBdt}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p style={{ fontSize: "0.84rem", color: "var(--ink-muted)", marginTop: 10 }}>
+                      {t("extraCardNote", {
+                        rate: pricingConfig.extraPerCardBdt,
+                        min: pricingConfig.minOrderCards,
+                      })}
+                    </p>
+                  </div>
+                </ScrollReveal>
+
+                <ScrollReveal distance="md" delayMs={110} className={styles.gridRevealItem}>
+                  <div className={`paper-card ${styles.craftCard}`}>
+                    <h3 className={styles.craftTitle}>{t("homeCraftHeading")}</h3>
+                    <ul className={styles.craftList}>
+                      {[t("homeCraftPoint1"), t("homeCraftPoint2"), t("homeCraftPoint3")].map((pt, i) => (
+                        <li key={i} className={styles.craftItem}>
+                          <svg className={styles.craftCheck} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                          <span>{pt}</span>
+                        </li>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p style={{ fontSize: "0.84rem", color: "var(--ink-muted)", marginTop: 10 }}>
-                  {t("extraCardNote", {
-                    rate: pricingConfig.extraPerCardBdt,
-                    min: pricingConfig.minOrderCards,
-                  })}
-                </p>
-              </div>
-            </ScrollReveal>
+                    </ul>
 
-            <ScrollReveal distance="md" delayMs={110} className={styles.gridRevealItem}>
-              <div className={`paper-card ${styles.craftCard}`}>
-                <h3 className={styles.craftTitle}>{t("homeCraftHeading")}</h3>
-                <ul className={styles.craftList}>
-                  {[t("homeCraftPoint1"), t("homeCraftPoint2"), t("homeCraftPoint3")].map((pt, i) => (
-                    <li key={i} className={styles.craftItem}>
-                      <svg className={styles.craftCheck} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
+                    <div className={styles.deliveryStack}>
+                      <div className={styles.deliveryPill}>
+                        <span>{t("deliveryInsideDhaka")}</span>
+                        <span className="mono" style={{ color: "var(--primary)" }}>
+                          ৳{pricingConfig.deliveryInsideDhakaBdt}
+                        </span>
+                      </div>
+                      <div className={styles.deliveryPill}>
+                        <span>{t("deliveryOutsideDhaka")}</span>
+                        <span className="mono" style={{ color: "var(--primary)" }}>
+                          ৳{pricingConfig.deliveryOutsideDhakaBdt}
+                        </span>
+                      </div>
+                    </div>
 
-                <div className={styles.deliveryStack}>
-                  <div className={styles.deliveryPill}>
-                    <span>{t("deliveryInsideDhaka")}</span>
-                    <span className="mono" style={{ color: "var(--primary)" }}>
-                      ৳{pricingConfig.deliveryInsideDhakaBdt}
-                    </span>
+                    <Link href="/order" className="btn btn-accent" style={{ width: "100%" }}>
+                      {t("homeCraftCta")}{" "}
+                      <span className={styles.ctaRightArrow} aria-hidden="true">→</span>
+                    </Link>
                   </div>
-                  <div className={styles.deliveryPill}>
-                    <span>{t("deliveryOutsideDhaka")}</span>
-                    <span className="mono" style={{ color: "var(--primary)" }}>
-                      ৳{pricingConfig.deliveryOutsideDhakaBdt}
-                    </span>
-                  </div>
-                </div>
-
-                <Link href="/order" className="btn btn-accent" style={{ width: "100%" }}>
-                  {t("homeCraftCta")}{" "}
-                  <span className={styles.ctaRightArrow} aria-hidden="true">→</span>
-                </Link>
+                </ScrollReveal>
               </div>
-            </ScrollReveal>
-          </div>
-        </section>
+            </section>
+          </>
+        </LazySection>
       </div>
     </>
   );

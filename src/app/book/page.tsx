@@ -19,7 +19,11 @@ import {
   collectConnectedTermsForDrawer,
 } from "@/lib/connectionHighlight";
 import type { EnrichedWord } from "@/lib/wordLookup";
-import { BookPageSkeleton, WordDrawerSkeleton } from "@/components/Skeletons";
+import {
+  BookPageSkeleton,
+  LessonPassageSkeleton,
+  WordDrawerSkeleton,
+} from "@/components/Skeletons";
 import { HighlightedText } from "@/components/ExamQuestionModal";
 import styles from "./page.module.css";
 
@@ -31,6 +35,7 @@ interface BookLessonDto {
   titleBn: string;
   contentText: string;
   boardWords: string[];
+  contentLoaded?: boolean;
 }
 
 interface BookUnitDto {
@@ -72,6 +77,10 @@ export default function InteractiveBookPage() {
   const [admissionQuestions, setAdmissionQuestions] = useState<AdmissionQuestionLinkRecord[]>([]);
   const [search, setSearch] = useState("");
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [lessonCache, setLessonCache] = useState<
+    Record<string, { contentText: string; boardWords: string[] }>
+  >({});
+  const [lessonLoading, setLessonLoading] = useState(false);
   const [mobileLessonsOpen, setMobileLessonsOpen] = useState(false);
 
   // Word drawer state
@@ -94,7 +103,7 @@ export default function InteractiveBookPage() {
   }, [mobileLessonsOpen]);
 
   useEffect(() => {
-    fetch("/api/book", { cache: "no-store" })
+    fetch("/api/book?scope=shell")
       .then((r) => r.json())
       .then((data) => {
         setBookPublished(Boolean(data.bookPublished));
@@ -102,11 +111,51 @@ export default function InteractiveBookPage() {
         setUnits(fetchedUnits);
         setBoardQuestions(data.boardQuestions || []);
         setAdmissionQuestions(data.admissionQuestions || []);
+
+        const initialCache: Record<string, { contentText: string; boardWords: string[] }> = {};
+        for (const u of fetchedUnits) {
+          for (const l of u.lessons) {
+            if (l.contentLoaded || l.contentText) {
+              initialCache[l.id] = {
+                contentText: l.contentText || "",
+                boardWords: l.boardWords || [],
+              };
+            }
+          }
+        }
+        setLessonCache(initialCache);
+
         const firstLesson = fetchedUnits.flatMap((u) => u.lessons)[0];
         if (firstLesson) setSelectedLessonId(firstLesson.id);
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!selectedLessonId || lessonCache[selectedLessonId]) return;
+    let active = true;
+    setLessonLoading(true);
+    fetch(`/api/book?lessonId=${encodeURIComponent(selectedLessonId)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (active && data?.lesson?.id) {
+          setLessonCache((prev) => ({
+            ...prev,
+            [data.lesson.id]: {
+              contentText: data.lesson.contentText || "",
+              boardWords: data.lesson.boardWords || [],
+            },
+          }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLessonLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedLessonId, lessonCache]);
 
   const boardIndex = useMemo(() => buildBoardWordIndex(boardQuestions), [boardQuestions]);
   const { synAntIndex, spellingIndex } = useMemo(
@@ -120,26 +169,42 @@ export default function InteractiveBookPage() {
     return units
       .map((u) => ({
         ...u,
-        lessons: u.lessons.filter(
-          (l) =>
+        lessons: u.lessons.filter((l) => {
+          const cachedText = lessonCache[l.id]?.contentText ?? l.contentText ?? "";
+          return (
             l.titleEn.toLowerCase().includes(q) ||
             l.titleBn.toLowerCase().includes(q) ||
-            l.contentText.toLowerCase().includes(q)
-        ),
+            cachedText.toLowerCase().includes(q)
+          );
+        }),
       }))
       .filter((u) => u.lessons.length > 0 || u.titleEn.toLowerCase().includes(q));
-  }, [units, search]);
+  }, [units, search, lessonCache]);
 
   const activeLesson = useMemo(() => {
     for (const u of units) {
       const found = u.lessons.find((l) => l.id === selectedLessonId);
-      if (found) return found;
+      if (found) {
+        const cached = lessonCache[found.id];
+        if (cached) {
+          return {
+            ...found,
+            contentText: cached.contentText,
+            boardWords: cached.boardWords,
+            contentLoaded: true,
+          };
+        }
+        return {
+          ...found,
+          contentLoaded: Boolean(found.contentLoaded || found.contentText),
+        };
+      }
     }
     return null;
-  }, [units, selectedLessonId]);
+  }, [units, selectedLessonId, lessonCache]);
 
   const tokens = useMemo(() => {
-    if (!activeLesson) return [];
+    if (!activeLesson || !activeLesson.contentLoaded) return [];
     return tokenizeLessonEnriched(
       activeLesson.contentText,
       boardIndex,
@@ -426,79 +491,83 @@ export default function InteractiveBookPage() {
                 </div>
 
                 <div className={styles.passageBody}>
-                  {tokens.map((tok, i) => {
-                    if (tok.type === "highlight") {
-                      const bMatches = tok.boardMatches || [];
-                      const sMatches = tok.admissionSynAntMatches || [];
-                      const spMatches = tok.admissionSpellingMatches || [];
-                      const hasBoard = bMatches.length > 0;
-                      const hasSyn = sMatches.length > 0;
-                      const hasSpell = spMatches.length > 0;
+                  {lessonLoading || !activeLesson.contentLoaded ? (
+                    <LessonPassageSkeleton />
+                  ) : (
+                    tokens.map((tok, i) => {
+                      if (tok.type === "highlight") {
+                        const bMatches = tok.boardMatches || [];
+                        const sMatches = tok.admissionSynAntMatches || [];
+                        const spMatches = tok.admissionSpellingMatches || [];
+                        const hasBoard = bMatches.length > 0;
+                        const hasSyn = sMatches.length > 0;
+                        const hasSpell = spMatches.length > 0;
 
-                      let className = styles.admissionSynAntWord;
-                      if (hasSpell && (hasBoard || hasSyn)) {
-                        className = styles.multiSpellingWord;
-                      } else if (hasSpell) {
-                        className = styles.admissionSpellingWord;
-                      } else if (hasBoard) {
-                        className = hasSyn
-                          ? `${styles.boardWord} ${styles.boardPlusAdmission}`
-                          : styles.boardWord;
-                      }
+                        let className = styles.admissionSynAntWord;
+                        if (hasSpell && (hasBoard || hasSyn)) {
+                          className = styles.multiSpellingWord;
+                        } else if (hasSpell) {
+                          className = styles.admissionSpellingWord;
+                        } else if (hasBoard) {
+                          className = hasSyn
+                            ? `${styles.boardWord} ${styles.boardPlusAdmission}`
+                            : styles.boardWord;
+                        }
 
-                      const tooltipParts: string[] = [];
-                      if (hasBoard) tooltipParts.push(`HSC Board (${bMatches.map((m) => m.boardLabel).slice(0, 2).join(", ")})`);
-                      if (hasSyn) tooltipParts.push(`Admission Syn/Ant (${sMatches.map((m) => m.sourceTag).slice(0, 2).join(", ")})`);
-                      if (hasSpell) {
-                        tooltipParts.push(
-                          `Admission Spelling (${spMatches.map((m) => m.sourceTag).join(", ")}) — Click to jump →`
-                        );
-                      }
+                        const tooltipParts: string[] = [];
+                        if (hasBoard) tooltipParts.push(`HSC Board (${bMatches.map((m) => m.boardLabel).slice(0, 2).join(", ")})`);
+                        if (hasSyn) tooltipParts.push(`Admission Syn/Ant (${sMatches.map((m) => m.sourceTag).slice(0, 2).join(", ")})`);
+                        if (hasSpell) {
+                          tooltipParts.push(
+                            `Admission Spelling (${spMatches.map((m) => m.sourceTag).join(", ")}) — Click to jump →`
+                          );
+                        }
 
-                      return (
-                        <span
-                          key={i}
-                          role="button"
-                          tabIndex={0}
-                          className={className}
-                          title={tooltipParts.join(" · ")}
-                          onClick={() =>
-                            handleHighlightClick(
-                              tok.normalized || tok.text,
-                              bMatches,
-                              sMatches,
-                              spMatches
-                            )
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
+                        return (
+                          <span
+                            key={i}
+                            role="button"
+                            tabIndex={0}
+                            className={className}
+                            title={tooltipParts.join(" · ")}
+                            onClick={() =>
                               handleHighlightClick(
                                 tok.normalized || tok.text,
                                 bMatches,
                                 sMatches,
                                 spMatches
-                              );
+                              )
                             }
-                          }}
-                        >
-                          {tok.text}
-                        </span>
-                      );
-                    }
-                    if (tok.type === "word") {
-                      return (
-                        <span
-                          key={i}
-                          className={styles.normalWord}
-                          onClick={() => inspectWord(tok.normalized || tok.text)}
-                        >
-                          {tok.text}
-                        </span>
-                      );
-                    }
-                    return <React.Fragment key={i}>{tok.text}</React.Fragment>;
-                  })}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                handleHighlightClick(
+                                  tok.normalized || tok.text,
+                                  bMatches,
+                                  sMatches,
+                                  spMatches
+                                );
+                              }
+                            }}
+                          >
+                            {tok.text}
+                          </span>
+                        );
+                      }
+                      if (tok.type === "word") {
+                        return (
+                          <span
+                            key={i}
+                            className={styles.normalWord}
+                            onClick={() => inspectWord(tok.normalized || tok.text)}
+                          >
+                            {tok.text}
+                          </span>
+                        );
+                      }
+                      return <React.Fragment key={i}>{tok.text}</React.Fragment>;
+                    })
+                  )}
                 </div>
               </>
             ) : (

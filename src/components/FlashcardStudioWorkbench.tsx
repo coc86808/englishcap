@@ -6,11 +6,14 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { A4Preview } from "@/components/A4Preview";
 import { ScrollReveal } from "@/components/HomeMotion";
+import { LoadMoreFooter } from "@/components/ProgressiveLoad";
+import { CardBatchSkeleton } from "@/components/Skeletons";
 import {
   ExamBadgeChips,
   ExamQuestionModal,
   WordExamBundle,
 } from "@/components/ExamQuestionModal";
+import { computeNextBatchCount } from "@/lib/progressiveLoad";
 import { normalizeBookWord } from "@/lib/bookLinkerPure";
 import { ClientFlashcard } from "@/lib/types";
 import { PrintLayout } from "@/lib/pdfLayout";
@@ -20,6 +23,9 @@ import {
   toPricingConfig,
 } from "@/lib/pricing";
 import styles from "@/app/page.module.css";
+
+const STUDIO_INITIAL_CARDS = 8;
+const STUDIO_BATCH_SIZE = 10;
 
 export const QUICK_EXAM_WORDS = [
   "proper",
@@ -34,6 +40,7 @@ interface FlashcardStudioWorkbenchProps {
   externalStatusMsg?: string;
   onDeckSaved?: () => void;
   sectionClassName?: string;
+  sectionId?: string;
 }
 
 export function FlashcardStudioWorkbench({
@@ -41,6 +48,7 @@ export function FlashcardStudioWorkbench({
   externalStatusMsg,
   onDeckSaved,
   sectionClassName,
+  sectionId = "studio-workbench",
 }: FlashcardStudioWorkbenchProps) {
   const router = useRouter();
   const {
@@ -78,6 +86,9 @@ export function FlashcardStudioWorkbench({
     bundle: WordExamBundle;
     card: ClientFlashcard;
   } | null>(null);
+  const [visibleCount, setVisibleCount] = useState(STUDIO_INITIAL_CARDS);
+  const [loadingMoreCards, setLoadingMoreCards] = useState(false);
+  const prevCardsLengthRef = useRef(studioCards.length);
 
   useEffect(() => {
     if (externalStatusMsg) {
@@ -86,9 +97,34 @@ export function FlashcardStudioWorkbench({
   }, [externalStatusMsg]);
 
   useEffect(() => {
+    const prevLen = prevCardsLengthRef.current;
+    const nextLen = studioCards.length;
+    prevCardsLengthRef.current = nextLen;
+
+    if (nextLen === 0) {
+      setVisibleCount(STUDIO_INITIAL_CARDS);
+      return;
+    }
+
+    const delta = nextLen - prevLen;
+    if (delta > 0 && delta <= 5 && prevLen > 0) {
+      // Single lookup or quick sample additions remain immediately visible
+      setVisibleCount((v) => Math.max(v, Math.min(nextLen, prevLen + delta)));
+    } else if (delta > 5) {
+      // Newly loaded large pack or bulk deck starts with fast initial batch
+      setVisibleCount(STUDIO_INITIAL_CARDS);
+    }
+  }, [studioCards.length]);
+
+  const visibleCards = useMemo(
+    () => studioCards.slice(0, visibleCount),
+    [studioCards, visibleCount]
+  );
+
+  useEffect(() => {
     const missing = Array.from(
       new Set(
-        studioCards
+        visibleCards
           .map((c) => normalizeBookWord(c.word))
           .filter((w) => w.length >= 2 && !fetchedBadgeWordsRef.current.has(w))
       )
@@ -107,7 +143,7 @@ export function FlashcardStudioWorkbench({
         }
       })
       .catch(() => {});
-  }, [studioCards]);
+  }, [visibleCards]);
 
   const pricingConfig = useMemo(
     () => (settings ? toPricingConfig(settings) : DEFAULT_PRICING_CONFIG),
@@ -265,7 +301,7 @@ export function FlashcardStudioWorkbench({
   return (
     <>
       <section
-        id="studio-workbench"
+        id={sectionId || undefined}
         className={sectionClassName || styles.studioSection}
       >
         <ScrollReveal distance="sm">
@@ -486,8 +522,9 @@ export function FlashcardStudioWorkbench({
                 </div>
               </div>
             ) : (
-              <div className={styles.cardList}>
-                {studioCards.map((card, idx) => {
+              <>
+                <div className={styles.cardList}>
+                {visibleCards.map((card, idx) => {
                   const isEditing = editingId === card.id;
                   return (
                     <article
@@ -742,7 +779,42 @@ export function FlashcardStudioWorkbench({
                     </article>
                   );
                 })}
-              </div>
+                </div>
+                {studioCards.length > STUDIO_INITIAL_CARDS && (
+                  <LoadMoreFooter
+                    buttonId="studio-load-more-btn"
+                    loadedCount={visibleCards.length}
+                    totalCount={studioCards.length}
+                    hasMore={visibleCards.length < studioCards.length}
+                    loading={loadingMoreCards}
+                    onLoadMore={() => {
+                      setLoadingMoreCards(true);
+                      requestAnimationFrame(() => {
+                        setVisibleCount((v) =>
+                          computeNextBatchCount(v, STUDIO_BATCH_SIZE, studioCards.length)
+                        );
+                        setLoadingMoreCards(false);
+                      });
+                    }}
+                    showAllLabel={
+                      visibleCards.length < studioCards.length ? t("showAllBtn") : undefined
+                    }
+                    onShowAll={() => setVisibleCount(studioCards.length)}
+                    buttonLabel={t("loadMoreCards", {
+                      count: Math.min(
+                        STUDIO_BATCH_SIZE,
+                        studioCards.length - visibleCards.length
+                      ),
+                    })}
+                    loadingLabel={t("loadingMore")}
+                    showingText={t("showingCountOf", {
+                      loaded: visibleCards.length,
+                      total: studioCards.length,
+                    })}
+                    loadingSkeleton={<CardBatchSkeleton count={2} />}
+                  />
+                )}
+              </>
             )}
           </div>
 
