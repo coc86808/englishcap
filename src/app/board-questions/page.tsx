@@ -14,6 +14,7 @@ import {
 import { recordStudyProgress } from "@/lib/trackProgress";
 import { HighlightedText } from "@/components/ExamQuestionModal";
 import { LoadMoreFooter } from "@/components/ProgressiveLoad";
+import { MasterChartPrintModal } from "@/components/MasterChartPrintModal";
 import {
   AdmissionListSkeleton,
   BoardQuestionsSkeleton,
@@ -276,6 +277,7 @@ function BoardQuestionsContent() {
     total: 757,
   });
   const [highlightEntryId, setHighlightEntryId] = useState<string | null>(null);
+  const [printModalOpen, setPrintModalOpen] = useState(false);
 
   // Interactive Quiz / Study Mode state
   const [studyMode, setStudyMode] = useState(false);
@@ -936,40 +938,67 @@ function BoardQuestionsContent() {
         </>
       ) : activeTab === "charts" ? (
         <>
-          {/* Master Charts Sub-tabs */}
-          <div className={styles.chartSubTabs}>
+          {/* Master Charts Sub-tabs + Print/PDF CTA */}
+          <div className={styles.chartSubHeaderRow}>
+            <div className={styles.chartSubTabs}>
+              <button
+                type="button"
+                className={`${styles.topicPill} ${chartType === "SYN_ANT" ? styles.topicPillActive : ""}`}
+                onClick={() => {
+                  setChartType("SYN_ANT");
+                  setChartPart("ALL");
+                  setChartHighlight("");
+                }}
+              >
+                {t("chartSynAnt")} ({chartCounts.SYN_ANT_TOTAL || chartCounts.SYN_ANT_A + chartCounts.SYN_ANT_B})
+              </button>
+              <button
+                type="button"
+                className={`${styles.topicPill} ${chartType === "SPELLING" ? styles.topicPillActive : ""}`}
+                onClick={() => {
+                  setChartType("SPELLING");
+                  setChartPart("ALL");
+                  setChartHighlight("");
+                }}
+              >
+                {t("chartSpelling")} ({chartCounts.SPELLING_A + chartCounts.SPELLING_B})
+              </button>
+              <button
+                type="button"
+                className={`${styles.topicPill} ${chartType === "PREPOSITION" ? styles.topicPillActive : ""}`}
+                onClick={() => {
+                  setChartType("PREPOSITION");
+                  setChartPart("ALL");
+                  setChartHighlight("");
+                }}
+              >
+                {t("chartPrepositions")} ({chartCounts.PREPOSITION_A})
+              </button>
+            </div>
+
             <button
               type="button"
-              className={`${styles.topicPill} ${chartType === "SYN_ANT" ? styles.topicPillActive : ""}`}
-              onClick={() => {
-                setChartType("SYN_ANT");
-                setChartPart("ALL");
-                setChartHighlight("");
-              }}
+              id="master-chart-print-btn"
+              className="btn btn-primary btn-sm"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+              onClick={() => setPrintModalOpen(true)}
             >
-              {t("chartSynAnt")} ({chartCounts.SYN_ANT_TOTAL || chartCounts.SYN_ANT_A + chartCounts.SYN_ANT_B})
-            </button>
-            <button
-              type="button"
-              className={`${styles.topicPill} ${chartType === "SPELLING" ? styles.topicPillActive : ""}`}
-              onClick={() => {
-                setChartType("SPELLING");
-                setChartPart("ALL");
-                setChartHighlight("");
-              }}
-            >
-              {t("chartSpelling")} ({chartCounts.SPELLING_A + chartCounts.SPELLING_B})
-            </button>
-            <button
-              type="button"
-              className={`${styles.topicPill} ${chartType === "PREPOSITION" ? styles.topicPillActive : ""}`}
-              onClick={() => {
-                setChartType("PREPOSITION");
-                setChartPart("ALL");
-                setChartHighlight("");
-              }}
-            >
-              {t("chartPrepositions")} ({chartCounts.PREPOSITION_A})
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              <span>{t("chartPrintPdfBtn")}</span>
             </button>
           </div>
 
@@ -1789,6 +1818,15 @@ function BoardQuestionsContent() {
           )}
         </>
       )}
+
+      <MasterChartPrintModal
+        open={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
+        activeChartType={chartType}
+        activePart={chartPart}
+        searchQuery={chartSearchInput}
+        counts={chartCounts}
+      />
     </div>
   );
 }

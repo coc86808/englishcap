@@ -59,3 +59,35 @@ export function paginateDuplexSheets(cards: PdfFlashcard[]): DuplexSheetPair[] {
   }
   return sheets;
 }
+
+export type MasterChartPrintScope = "SYN_ANT" | "SPELLING" | "PREPOSITION" | "ALL";
+export type MasterChartPrintOrientation = "landscape" | "portrait";
+export type MasterChartPrintColorMode = "color" | "bw";
+
+export function buildMasterChartFilename(
+  scope: MasterChartPrintScope,
+  part: string,
+  orientation: MasterChartPrintOrientation
+): string {
+  if (scope === "ALL") {
+    return "englishcap-master-charts-complete.pdf";
+  }
+  const partSlug =
+    (part || "ALL")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "all";
+
+  if (scope === "SYN_ANT") {
+    return `englishcap-master-chart-syn-ant-${partSlug}.pdf`;
+  }
+  if (scope === "SPELLING") {
+    return `englishcap-master-chart-spelling-${partSlug}.pdf`;
+  }
+  if (partSlug !== "all") {
+    return `englishcap-master-chart-preposition-${partSlug}-${orientation}.pdf`;
+  }
+  return "englishcap-master-chart-prepositions.pdf";
+}
+

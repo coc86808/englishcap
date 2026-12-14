@@ -221,11 +221,21 @@
   align-items: center;
 }
 
+.chartSubHeaderRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
 .chartSubTabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chartHighlightBanner {
@@ -510,12 +520,18 @@
     font-size: 0.84rem;
     padding: 8px 12px;
   }
+  .chartSubHeaderRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
   .topicPills,
   .chartSubTabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 4px;
+    width: 100%;
   }
   .topicPill {
     flex-shrink: 0;

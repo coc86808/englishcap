@@ -18,13 +18,24 @@ function resolveLocalChromePath(): string | null {
   return null;
 }
 
-export async function generateFlashcardPdfBuffer(options: {
-  cards: PdfFlashcard[];
-  layout: PrintLayout;
-  deckTitle?: string;
-  packingSlip?: PackingSlipInfo | null;
-}): Promise<Buffer> {
-  const html = buildFlashcardPdfHtml(options);
+export interface HtmlPdfRenderOptions {
+  landscape?: boolean;
+  displayHeaderFooter?: boolean;
+  headerTemplate?: string;
+  footerTemplate?: string;
+  margin?: {
+    top?: string;
+    right?: string;
+    bottom?: string;
+    left?: string;
+  };
+  preferCSSPageSize?: boolean;
+}
+
+export async function renderHtmlToPdfBuffer(
+  html: string,
+  options: HtmlPdfRenderOptions = {}
+): Promise<Buffer> {
   const localChromePath = !process.env.VERCEL ? resolveLocalChromePath() : null;
 
   let browser;
@@ -86,11 +97,26 @@ export async function generateFlashcardPdfBuffer(options: {
 
     const pdfBytes = await page.pdf({
       format: "A4",
+      landscape: options.landscape ?? false,
       printBackground: true,
-      preferCSSPageSize: true,
+      preferCSSPageSize: options.preferCSSPageSize ?? true,
+      displayHeaderFooter: options.displayHeaderFooter ?? false,
+      headerTemplate: options.headerTemplate,
+      footerTemplate: options.footerTemplate,
+      margin: options.margin,
     });
     return Buffer.from(pdfBytes);
   } finally {
     await browser.close();
   }
+}
+
+export async function generateFlashcardPdfBuffer(options: {
+  cards: PdfFlashcard[];
+  layout: PrintLayout;
+  deckTitle?: string;
+  packingSlip?: PackingSlipInfo | null;
+}): Promise<Buffer> {
+  const html = buildFlashcardPdfHtml(options);
+  return renderHtmlToPdfBuffer(html, { preferCSSPageSize: true });
 }

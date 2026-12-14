@@ -120,7 +120,7 @@ const UNICODE_RANGE_LATIN_EXT =
 
 let cachedFontCss: string | null = null;
 
-function buildEmbeddedFontCss(): string {
+export function buildEmbeddedFontCss(): string {
   if (cachedFontCss) return cachedFontCss;
 
   const specs = [
