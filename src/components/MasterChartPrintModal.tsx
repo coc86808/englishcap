@@ -47,7 +47,6 @@ export function MasterChartPrintModal({
     activeChartType === "SYN_ANT" ? "landscape" : "portrait"
   );
   const [colorMode, setColorMode] = useState<MasterChartPrintColorMode>("color");
-  const [showBadges, setShowBadges] = useState(true);
   const [useSearchFilter, setUseSearchFilter] = useState(Boolean(searchQuery.trim()));
   const [downloading, setDownloading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -112,11 +111,8 @@ export function MasterChartPrintModal({
     }
     params.set("orientation", orientation);
     params.set("colorMode", colorMode);
-    if (!showBadges) {
-      params.set("showBadges", "0");
-    }
     return params.toString();
-  }, [scope, part, useSearchFilter, searchQuery, orientation, colorMode, showBadges]);
+  }, [scope, part, useSearchFilter, searchQuery, orientation, colorMode]);
 
   async function handleDownloadPdf() {
     setDownloading(true);
@@ -332,15 +328,6 @@ export function MasterChartPrintModal({
             </button>
           </div>
         </div>
-
-        <label className={styles.checkRow}>
-          <input
-            type="checkbox"
-            checked={showBadges}
-            onChange={(e) => setShowBadges(e.target.checked)}
-          />
-          <span>{t("chartPrintIncludeBadges")}</span>
-        </label>
 
         {searchQuery.trim() && (
           <label className={styles.checkRow}>

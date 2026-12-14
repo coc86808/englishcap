@@ -92,10 +92,27 @@ function renderSynAntTermsHtml(
     .join("");
 }
 
+function dedupeLabels(labels: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of labels) {
+    const clean = raw.trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out;
+}
+
 function renderSynAntSection(
   section: MasterChartPrintSection,
-  showBadges: boolean
+  showBadges: boolean,
+  orientation: MasterChartPrintOrientation
 ): string {
+  const isPortrait = orientation === "portrait";
+
   const rowsHtml = section.entries
     .map((entry) => {
       const isBoardRow = entry.part === "BOARD";
@@ -112,53 +129,29 @@ function renderSynAntSection(
           ? `<div class="head-tags"><span class="tag-hsc-board">HSC BOARD</span></div>`
           : "";
 
+      const synAdmLabels = dedupeLabels(entry.synBadges);
+      const synBoardLabels = dedupeLabels(entry.boardSynBadges.map((b) => b.label));
       const synTerms = renderSynAntTermsHtml(entry.synonymsText, entry.synTermHighlights);
       const synSubBadges =
-        showBadges && (entry.synBadges.length > 0 || entry.boardSynBadges.length > 0)
-          ? `<div class="cell-badges">${entry.synBadges
+        showBadges && (synAdmLabels.length > 0 || synBoardLabels.length > 0)
+          ? `<div class="cell-badges">${synAdmLabels
               .map((b) => `<span class="pill-adm">Syn: ${escapeHtml(b)}</span>`)
-              .join("")}${entry.boardSynBadges
-              .map(
-                (b) => `<span class="pill-board">Syn: ${escapeHtml(b.label)}</span>`
-              )
+              .join("")}${synBoardLabels
+              .map((b) => `<span class="pill-board">Syn: ${escapeHtml(b)}</span>`)
               .join("")}</div>`
           : "";
 
+      const antAdmLabels = dedupeLabels(entry.antBadges);
+      const antBoardLabels = dedupeLabels(entry.boardAntBadges.map((b) => b.label));
       const antTerms = renderSynAntTermsHtml(entry.antonymsText, entry.antTermHighlights);
       const antSubBadges =
-        showBadges && (entry.antBadges.length > 0 || entry.boardAntBadges.length > 0)
-          ? `<div class="cell-badges">${entry.antBadges
+        showBadges && (antAdmLabels.length > 0 || antBoardLabels.length > 0)
+          ? `<div class="cell-badges">${antAdmLabels
               .map((b) => `<span class="pill-adm">Ant: ${escapeHtml(b)}</span>`)
-              .join("")}${entry.boardAntBadges
-              .map(
-                (b) => `<span class="pill-board">Ant: ${escapeHtml(b.label)}</span>`
-              )
+              .join("")}${antBoardLabels
+              .map((b) => `<span class="pill-board">Ant: ${escapeHtml(b)}</span>`)
               .join("")}</div>`
           : "";
-
-      const primaryAdmBadge = entry.examBadges[0] || entry.headwordAdmissionBadges[0];
-      const extraBoardCount = Math.max(0, entry.boardBadges.length - 2);
-      const examCellHtml = showBadges
-        ? `<td class="col-exam">
-            <div class="exam-stack">
-              ${primaryAdmBadge ? `<span class="pill-adm">${escapeHtml(primaryAdmBadge)}</span>` : ""}
-              ${entry.boardBadges
-                .slice(0, 2)
-                .map((b) => `<span class="pill-board">${escapeHtml(b.label)}</span>`)
-                .join("")}
-              ${
-                extraBoardCount > 0
-                  ? `<span class="pill-board">+${extraBoardCount} Board</span>`
-                  : ""
-              }
-              ${
-                !primaryAdmBadge && entry.boardBadges.length === 0
-                  ? `<span class="muted-dash">—</span>`
-                  : ""
-              }
-            </div>
-          </td>`
-        : "";
 
       return `<tr>
         <td class="col-num ${isBoardRow ? "num-board" : ""}">${escapeHtml(rowCode)}</td>
@@ -166,27 +159,17 @@ function renderSynAntSection(
         <td class="col-syn">${synTerms}${synSubBadges}</td>
         <td class="col-ant">${antTerms}${antSubBadges}</td>
         <td class="col-bn bn-text">${escapeHtml(entry.banglaMeaning || "—")}</td>
-        ${examCellHtml}
       </tr>`;
     })
     .join("");
 
-  const colgroup = showBadges
-    ? `<colgroup>
-        <col style="width:7%;" />
-        <col style="width:15%;" />
-        <col style="width:25%;" />
-        <col style="width:24%;" />
-        <col style="width:16%;" />
-        <col style="width:13%;" />
-      </colgroup>`
-    : `<colgroup>
-        <col style="width:7%;" />
-        <col style="width:16%;" />
-        <col style="width:30%;" />
-        <col style="width:29%;" />
-        <col style="width:18%;" />
-      </colgroup>`;
+  const widths = isPortrait
+    ? ["11.5%", "17.5%", "27%", "26%", "18%"]
+    : ["8.5%", "16%", "29.5%", "28%", "18%"];
+
+  const colgroup = `<colgroup>${widths
+    .map((w) => `<col style="width:${w};" />`)
+    .join("")}</colgroup>`;
 
   return `<table class="chart-table">
     ${colgroup}
@@ -197,7 +180,6 @@ function renderSynAntSection(
         <th>Synonyms</th>
         <th>Antonyms</th>
         <th class="bn-text">বাংলা অর্থ</th>
-        ${showBadges ? "<th>Exam Tags</th>" : ""}
       </tr>
     </thead>
     <tbody>
@@ -208,49 +190,30 @@ function renderSynAntSection(
 
 function renderSpellingSection(
   section: MasterChartPrintSection,
-  showBadges: boolean
+  orientation: MasterChartPrintOrientation
 ): string {
+  const isPortrait = orientation === "portrait";
+
   const rowsHtml = section.entries
     .map((entry) => {
       const rowCode = `${entry.part}-${entry.rowNumber}`;
-      const examCell = showBadges
-        ? `<td class="col-exam">
-            <div class="exam-stack">
-              ${
-                entry.examBadges.length > 0
-                  ? entry.examBadges
-                      .map((b) => `<span class="pill-adm">${escapeHtml(b)}</span>`)
-                      .join("")
-                  : `<span class="muted-dash">—</span>`
-              }
-            </div>
-          </td>`
-        : "";
 
       return `<tr>
         <td class="col-num">${escapeHtml(rowCode)}</td>
         <td class="col-word"><span class="kw-spell">${escapeHtml(entry.word)}</span></td>
         <td>${escapeHtml(entry.tipOrUsage || "—")}</td>
         <td class="col-bn bn-text">${escapeHtml(entry.banglaMeaning || "—")}</td>
-        ${examCell}
       </tr>`;
     })
     .join("");
 
-  const colgroup = showBadges
-    ? `<colgroup>
-        <col style="width:7%;" />
-        <col style="width:19%;" />
-        <col style="width:32%;" />
-        <col style="width:22%;" />
-        <col style="width:20%;" />
-      </colgroup>`
-    : `<colgroup>
-        <col style="width:8%;" />
-        <col style="width:23%;" />
-        <col style="width:41%;" />
-        <col style="width:28%;" />
-      </colgroup>`;
+  const widths = isPortrait
+    ? ["10%", "23%", "40%", "27%"]
+    : ["8%", "23%", "42%", "27%"];
+
+  const colgroup = `<colgroup>${widths
+    .map((w) => `<col style="width:${w};" />`)
+    .join("")}</colgroup>`;
 
   return `<table class="chart-table">
     ${colgroup}
@@ -260,7 +223,6 @@ function renderSpellingSection(
         <th>Correct Spelling</th>
         <th>Spelling Tip / Tricky Spot</th>
         <th class="bn-text">বাংলা অর্থ</th>
-        ${showBadges ? "<th>Exam</th>" : ""}
       </tr>
     </thead>
     <tbody>
@@ -271,45 +233,25 @@ function renderSpellingSection(
 
 function renderPrepositionSection(
   section: MasterChartPrintSection,
-  showBadges: boolean
+  orientation: MasterChartPrintOrientation
 ): string {
+  const isPortrait = orientation === "portrait";
+
   const rowsHtml = section.entries
     .map((entry) => {
-      const examCell = showBadges
-        ? `<td class="col-exam">
-            <div class="exam-stack">
-              ${
-                entry.examBadges.length > 0
-                  ? entry.examBadges
-                      .map((b) => `<span class="pill-adm">${escapeHtml(b)}</span>`)
-                      .join("")
-                  : `<span class="muted-dash">—</span>`
-              }
-            </div>
-          </td>`
-        : "";
-
       return `<tr>
         <td class="col-num">${entry.rowNumber}</td>
         <td class="col-word"><span class="kw-head-plain">${escapeHtml(entry.word)}</span></td>
         <td>${escapeHtml(entry.tipOrUsage || "—")}</td>
-        ${examCell}
       </tr>`;
     })
     .join("");
 
-  const colgroup = showBadges
-    ? `<colgroup>
-        <col style="width:8%;" />
-        <col style="width:26%;" />
-        <col style="width:40%;" />
-        <col style="width:26%;" />
-      </colgroup>`
-    : `<colgroup>
-        <col style="width:9%;" />
-        <col style="width:33%;" />
-        <col style="width:58%;" />
-      </colgroup>`;
+  const widths = isPortrait ? ["9%", "33%", "58%"] : ["8%", "33%", "59%"];
+
+  const colgroup = `<colgroup>${widths
+    .map((w) => `<col style="width:${w};" />`)
+    .join("")}</colgroup>`;
 
   return `<table class="chart-table">
     ${colgroup}
@@ -318,7 +260,6 @@ function renderPrepositionSection(
         <th>#</th>
         <th>Appropriate Preposition</th>
         <th>Meaning / Usage</th>
-        ${showBadges ? "<th>University &amp; Session</th>" : ""}
       </tr>
     </thead>
     <tbody>
@@ -344,6 +285,7 @@ export function buildMasterChartPdfHtml(
   } = options;
 
   const isBw = colorMode === "bw";
+  const isPortrait = orientation === "portrait";
   const fontCss = buildEmbeddedFontCss();
   const totalRows = sections.reduce((sum, s) => sum + s.entries.length, 0);
   const pageTitle =
@@ -363,10 +305,10 @@ export function buildMasterChartPdfHtml(
       const breakClass = idx > 0 ? " section-break" : "";
       const tableHtml =
         sec.chartType === "SYN_ANT"
-          ? renderSynAntSection(sec, showBadges)
+          ? renderSynAntSection(sec, showBadges, orientation)
           : sec.chartType === "SPELLING"
-            ? renderSpellingSection(sec, showBadges)
-            : renderPrepositionSection(sec, showBadges);
+            ? renderSpellingSection(sec, orientation)
+            : renderPrepositionSection(sec, orientation);
 
       return `<section class="chart-section${breakClass}">
         ${
@@ -605,8 +547,8 @@ body {
 
 .chart-table th {
   text-align: left;
-  padding: 2.2mm 2mm;
-  font-size: 7.2pt;
+  padding: ${isPortrait ? "1.9mm 1.5mm" : "2.2mm 2mm"};
+  font-size: ${isPortrait ? "6.8pt" : "7.2pt"};
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -614,15 +556,17 @@ body {
   color: ${isBw ? "#111111" : "#FFFFFF"};
   border: 0.5pt solid ${isBw ? "#888888" : "#14532D"};
   vertical-align: middle;
+  overflow: hidden;
 }
 
 .chart-table td {
-  padding: 1.9mm 2mm;
+  padding: ${isPortrait ? "1.6mm 1.5mm" : "1.9mm 2mm"};
   border: 0.45pt solid ${isBw ? "#C7C7C7" : "#D6E0D9"};
   vertical-align: top;
   word-break: break-word;
   overflow-wrap: anywhere;
-  font-size: 8.1pt;
+  overflow: hidden;
+  font-size: ${isPortrait ? "7.5pt" : "8.1pt"};
 }
 
 .chart-table tbody tr {
@@ -636,10 +580,12 @@ body {
 
 .col-num {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 7.3pt;
+  font-size: ${isPortrait ? "6.6pt" : "7.2pt"};
   font-weight: 600;
   color: ${isBw ? "#333333" : "#5A6860"};
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .num-board {
@@ -649,36 +595,54 @@ body {
 
 .kw-head-adm {
   display: inline-block;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   padding: 1px 5px;
   border-radius: 4px;
   font-weight: 700;
-  font-size: 8.5pt;
+  font-size: ${isPortrait ? "7.9pt" : "8.5pt"};
   background: ${isBw ? "#EDEDED" : "#FEF3C7"};
   border: ${isBw ? "0.9pt solid #111111" : "0.7pt solid #F59E0B"};
   color: ${isBw ? "#111111" : "#92400E"};
 }
 
 .kw-head-plain {
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   font-weight: 700;
-  font-size: 8.5pt;
+  font-size: ${isPortrait ? "7.9pt" : "8.5pt"};
   color: ${isBw ? "#111111" : "#14532D"};
 }
 
 .kw-spell {
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   font-weight: 700;
-  font-size: 8.6pt;
+  font-size: ${isPortrait ? "8pt" : "8.6pt"};
   color: ${isBw ? "#111111" : "#1D4ED8"};
 }
 
 .head-tags {
   margin-top: 2px;
+  max-width: 100%;
 }
 
 .tag-hsc-board {
   display: inline-block;
-  padding: 0.5px 5px;
-  border-radius: 999px;
-  font-size: 6.2pt;
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding: ${isPortrait ? "1px 4px" : "0.5px 5px"};
+  border-radius: 4px;
+  font-size: ${isPortrait ? "5.8pt" : "6.2pt"};
   font-weight: 700;
   letter-spacing: 0.02em;
   background: ${isBw ? "#FFFFFF" : "#FEF2F2"};
@@ -688,6 +652,9 @@ body {
 
 .term-direct {
   display: inline-block;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   padding: 0.5px 4.5px;
   border-radius: 3px;
   font-weight: 700;
@@ -698,6 +665,9 @@ body {
 
 .term-also {
   display: inline-block;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   padding: 0.5px 4px;
   border-radius: 3px;
   font-weight: 600;
@@ -711,20 +681,22 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
-}
-
-.exam-stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pill-adm {
   display: inline-block;
-  padding: 1px 5px;
-  border-radius: 999px;
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding: ${isPortrait ? "1px 4px" : "1px 5px"};
+  border-radius: 4px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 6.4pt;
+  font-size: ${isPortrait ? "5.9pt" : "6.4pt"};
   font-weight: 600;
   background: ${isBw ? "#F3F3F3" : "#EDF5F0"};
   border: 0.5pt solid ${isBw ? "#666666" : "#B4D3C0"};
@@ -733,10 +705,16 @@ body {
 
 .pill-board {
   display: inline-block;
-  padding: 1px 5px;
-  border-radius: 999px;
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  padding: ${isPortrait ? "1px 4px" : "1px 5px"};
+  border-radius: 4px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 6.4pt;
+  font-size: ${isPortrait ? "5.9pt" : "6.4pt"};
   font-weight: 600;
   background: ${isBw ? "#FFFFFF" : "#FEF2F2"};
   border: 0.5pt solid ${isBw ? "#444444" : "#FCA5A5"};
@@ -744,7 +722,7 @@ body {
 }
 
 .col-bn {
-  font-size: 8.2pt;
+  font-size: ${isPortrait ? "7.6pt" : "8.2pt"};
   font-weight: 500;
   color: ${isBw ? "#111111" : "#1D2C24"};
 }

@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   title: "EnglishCap (ইংলিশক্যাপ) — HSC Vocabulary Flashcards & A4 Printable PDFs",
   description:
     "Build bilingual English-Bangla HSC flashcards automatically, download crisp A4 printable PDFs, and order printed flashcards delivered anywhere in Bangladesh.",
+  authors: [{ name: "Sakibul Hasan Sakin", url: "https://www.facebook.com/SakibulHasansakin2" }],
+  creator: "Sakibul Hasan Sakin",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -79,7 +81,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
               <div className="footer-bottom">
                 <span>Editorial Study Desk · Built for HSC &amp; University Admission Candidates</span>
-                <span>Free A4 Bangla-Safe PDFs · 64-District Printed Cardstock Delivery</span>
+                <div className="footer-creator">
+                  <span>Created by</span>
+                  <a
+                    href="https://www.facebook.com/SakibulHasansakin2"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-creator-link"
+                    aria-label="Sakibul Hasan Sakin on Facebook"
+                  >
+                    <svg
+                      className="footer-creator-icon"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M22 12.06C22 6.504 17.523 2 12 2S2 6.504 2 12.06c0 5.022 3.657 9.184 8.438 9.94v-7.03H7.898v-2.91h2.54V9.845c0-2.522 1.492-3.915 3.777-3.915 1.094 0 2.238.197 2.238.197v2.476h-1.26c-1.243 0-1.63.776-1.63 1.572v1.885h2.773l-.443 2.91h-2.33V22c4.78-.756 8.437-4.918 8.437-9.94z" />
+                    </svg>
+                    <span>Sakibul Hasan Sakin</span>
+                  </a>
+                </div>
               </div>
             </div>
           </footer>
