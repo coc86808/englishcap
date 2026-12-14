@@ -62,7 +62,7 @@ export function LazySection({
   }, [mounted, rootMargin]);
 
   return (
-    <div id={id} ref={ref} className={className}>
+    <div id={id} ref={ref} className={className} style={{ maxWidth: "100%", minWidth: 0 }}>
       {mounted ? children : fallback}
     </div>
   );

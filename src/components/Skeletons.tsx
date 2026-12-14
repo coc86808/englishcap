@@ -12,10 +12,12 @@ function Block({
   pill?: boolean;
   style?: React.CSSProperties;
 }) {
+  const resolvedWidth =
+    typeof width === "number" ? `min(${width}px, 100%)` : width;
   return (
     <div
       className={`skeleton-block${pill ? " skeleton-pill" : ""}`}
-      style={{ width, height, ...style }}
+      style={{ width: resolvedWidth, maxWidth: "100%", height, ...style }}
       aria-hidden="true"
     />
   );
@@ -488,22 +490,42 @@ export function ProfilePageSkeleton() {
 
 export function StudioSectionSkeleton() {
   return (
-    <section style={{ marginTop: 48 }} aria-busy="true">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 18 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+    <section
+      style={{ marginTop: 48, maxWidth: "100%", overflow: "hidden" }}
+      aria-busy="true"
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 18,
+          minWidth: 0,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+            flex: 1,
+            minWidth: 0,
+          }}
+        >
           <Block width={270} height={26} style={{ maxWidth: "85%" }} />
           <Block width={440} height={14} style={{ maxWidth: "95%" }} />
         </div>
-        <Block width={86} height={28} pill />
+        <Block width={86} height={28} pill style={{ flexShrink: 0 }} />
       </div>
 
       <div className={styles.studioGrid}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <div className="paper-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
             <Block width={220} height={34} style={{ borderRadius: 10 }} />
-            <div style={{ display: "flex", gap: 10 }}>
-              <Block width="100%" height={42} style={{ borderRadius: 10 }} />
-              <Block width={140} height={42} style={{ borderRadius: 10, flexShrink: 0 }} />
+            <div style={{ display: "flex", gap: 10, minWidth: 0 }}>
+              <Block width="100%" height={42} style={{ borderRadius: 10, flex: 1, minWidth: 0 }} />
+              <Block width={110} height={42} style={{ borderRadius: 10, flexShrink: 0 }} />
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {[0, 1, 2, 3].map((i) => (
@@ -535,8 +557,11 @@ export function StudioSectionSkeleton() {
 
 export function EditorialSectionSkeleton() {
   return (
-    <section style={{ marginTop: 52 }} aria-busy="true">
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
+    <section
+      style={{ marginTop: 52, maxWidth: "100%", overflow: "hidden" }}
+      aria-busy="true"
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18, minWidth: 0 }}>
         <Block width={240} height={26} style={{ maxWidth: "85%" }} />
         <Block width={420} height={14} style={{ maxWidth: "95%" }} />
       </div>
@@ -607,7 +632,7 @@ export function CardBatchSkeleton({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="paper-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               <Block width={54} height={22} pill />
               <Block width={118} height={22} pill />
               <Block width={132} height={22} pill />
@@ -615,7 +640,7 @@ export function CardBatchSkeleton({ count = 3 }: { count?: number }) {
             <Block width={104} height={28} />
           </div>
           <Block width="88%" height={18} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))", gap: 8 }}>
             <Block width="100%" height={40} style={{ borderRadius: 8 }} />
             <Block width="100%" height={40} style={{ borderRadius: 8 }} />
           </div>
