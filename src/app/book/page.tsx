@@ -714,6 +714,14 @@ export default function InteractiveBookPage() {
                         <Link href={hscHref} className="btn btn-secondary btn-sm">
                           {t("openInQuestionBank")}
                         </Link>
+                        <Link
+                          href={`/board-questions?tab=charts&chart=syn-ant&highlight=${encodeURIComponent(
+                            m.targetWord || drawerWord
+                          )}&from=book`}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          {t("openFullList")}
+                        </Link>
                       </div>
                     </div>
                   );

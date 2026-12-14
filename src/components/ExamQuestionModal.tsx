@@ -345,6 +345,15 @@ export function ExamQuestionModal({
                     <Link href={hscHref} onClick={onClose} className="btn btn-secondary btn-sm">
                       {t("openInQuestionBank")}
                     </Link>
+                    <Link
+                      href={`/board-questions?tab=charts&chart=syn-ant&highlight=${encodeURIComponent(
+                        m.targetWord || word
+                      )}`}
+                      onClick={onClose}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      {t("openFullList")}
+                    </Link>
                   </div>
                 </div>
               );

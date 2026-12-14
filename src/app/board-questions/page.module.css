@@ -269,6 +269,206 @@
   filter: brightness(0.94);
 }
 
+.chartBoardBadgeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  cursor: pointer;
+}
+
+.chartBoardBadgeBtn:hover {
+  filter: brightness(0.95);
+}
+
+.topicPillBoardActive {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.chartLegendBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.chartLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.chartSwatchAdmDirect {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  background: var(--adm-vocab-bg);
+  border: 1.5px solid var(--adm-vocab);
+}
+
+.chartSwatchAdmAlso {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  background: var(--adm-spell-bg);
+  border: 1.5px dashed var(--adm-spell);
+}
+
+.chartSwatchBoard {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  background: var(--danger-bg);
+  border: 1.5px solid var(--danger);
+}
+
+.chartRowNumBoard {
+  color: var(--danger) !important;
+  font-weight: 700;
+}
+
+.chartHeadwordCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.chartHeadwordAdmBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  background: var(--adm-vocab-bg);
+  border: 1px solid var(--adm-vocab-border);
+  color: var(--adm-vocab);
+  cursor: pointer;
+  text-align: left;
+  transition: filter 0.14s ease, transform 0.12s ease;
+}
+
+.chartHeadwordAdmBtn:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.chartOriginTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chartOriginAdm {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--adm-vocab-bg);
+  border: 1px solid var(--adm-vocab-border);
+  color: var(--adm-vocab);
+}
+
+.chartOriginBoard {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+}
+
+.chartTermsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+  line-height: 1.65;
+}
+
+.chartTermPiece {
+  display: inline-flex;
+  align-items: center;
+}
+
+.chartTermComma {
+  margin-right: 4px;
+  color: var(--ink-muted);
+}
+
+.chartTermAdmDirect {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: var(--adm-vocab-bg);
+  border: 1px solid var(--adm-vocab-border);
+  color: var(--adm-vocab);
+  cursor: pointer;
+  line-height: 1.35;
+  transition: filter 0.14s ease, transform 0.12s ease;
+}
+
+.chartTermAdmDirect:hover {
+  filter: brightness(0.94);
+  transform: translateY(-1px);
+}
+
+.chartTermAdmAlso {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.87rem;
+  font-weight: 600;
+  background: var(--adm-spell-bg);
+  border: 1px dashed var(--adm-spell-border);
+  color: var(--adm-spell);
+  cursor: pointer;
+  line-height: 1.35;
+  transition: filter 0.14s ease;
+}
+
+.chartTermAdmAlso:hover {
+  filter: brightness(0.94);
+}
+
+.chartBadgesRow {
+  margin-top: 6px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
 .paginationRow {
   display: flex;
   justify-content: space-between;
