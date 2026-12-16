@@ -109,7 +109,7 @@ describe("masterChartPdfTemplate", () => {
     );
   });
 
-  it("renders SYN_ANT highlights and Bangla meaning while omitting ADMISSION and HSC BOARD headword pills", () => {
+  it("renders Modern Study Cards style by default with cobalt header, crimson headwords, blue exam answers, crimson tags & bullets, and no ADMISSION/HSC BOARD pills", () => {
     const html = buildMasterChartPdfHtml({
       sections: [
         {
@@ -127,15 +127,19 @@ describe("masterChartPdfTemplate", () => {
     });
 
     expect(html).toContain("size: A4 landscape");
-    expect(html).toContain('<col style="width:8.5%;" />');
-    expect(html).toContain("Abjure");
-    expect(html).toContain("শপথ করে ত্যাগ করা / পরিত্যাগ করা");
-    expect(html).toContain('class="kw-head-adm">Abjure</span>');
+    expect(html).toContain('class="chart-table table-cards"');
+    expect(html).toContain("border-collapse: separate;");
+    expect(html).toContain("background: #2147A8;");
+    expect(html).toContain("border-left: 3.2pt solid #C8232C;");
+    expect(html).toContain('class="card-headword">Abjure</span>');
     expect(html).toContain('class="term-direct">Champion</span>');
     expect(html).toContain('class="term-also">Renounce</span>');
+    expect(html).toContain('class="card-tag"');
+    expect(html).toContain("Ant: JU E 19-20 Set-C");
+    expect(html).toContain('class="bn-dot">•</span>');
+    expect(html).toContain("শপথ করে ত্যাগ করা / পরিত্যাগ করা");
     expect(html).not.toContain(">HSC BOARD<");
     expect(html).not.toContain("tag-hsc-board");
-    expect(html).toContain("Ant: JU E 19-20 Set-C");
     expect(html).not.toContain("<th>Exam Tags</th>");
     expect(html).not.toContain(">ADMISSION<");
   });
@@ -265,7 +269,7 @@ describe("masterChartPdfTemplate", () => {
         },
       ],
       orientation: "portrait",
-      colorMode: "color",
+      style: { theme: "notebook" },
       showBadges: true,
       filterLabel: "HSC Board Questions",
     });

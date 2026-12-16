@@ -102,7 +102,42 @@ export function resolvePaperPalette(
 
   let pal: PaperPalette;
 
-  if (theme === "bw") {
+  if (theme === "study_cards") {
+    pal = {
+      ink: "#1A202C",
+      inkMuted: "#4A5568",
+      accent: "#2147A8",
+      accentLine: "#2147A8",
+      tableHeadBg: "#2147A8",
+      tableHeadInk: "#FFFFFF",
+      tableHeadBorder: "#1A3A8E",
+      border: "#D4DFEC",
+      zebraBg: "#FFFFFF",
+      chipBg: "#EFF4FC",
+      chipBorder: "#C3D4EE",
+      chipInk: "#1D3F9E",
+      sectionBg: "#F3F6FC",
+      wordPlain: "#C8232C",
+      wordSpell: "#C8232C",
+      numInk: "#64748B",
+      numBoardInk: "#C8232C",
+      directBg: "transparent",
+      directBorder: "transparent",
+      directInk: "#1D3F9E",
+      alsoBg: "transparent",
+      alsoBorder: "transparent",
+      alsoInk: "#1D3F9E",
+      boardBg: "transparent",
+      boardBorder: "transparent",
+      boardInk: "#C8232C",
+      admPillBg: "transparent",
+      admPillBorder: "transparent",
+      admPillInk: "#C8232C",
+      logoBg: "#2147A8",
+      logoTassel: "#F87171",
+      previewBackdrop: "#EDF2F9",
+    };
+  } else if (theme === "bw") {
     pal = {
       ink: "#111111",
       inkMuted: "#4A4A4A",
@@ -358,21 +393,56 @@ export function resolvePaperPalette(
 
   if (customHex) {
     const tone = derivePaperToneFromHex(customHex, vivid);
-    pal = {
-      ...pal,
-      accent: tone.ink,
-      accentLine: tone.border,
-      tableHeadBg: tone.bg,
-      tableHeadInk: tone.ink,
-      tableHeadBorder: tone.ink,
-      directBg: tone.bg,
-      directBorder: tone.border,
-      directInk: tone.ink,
-      logoBg: tone.ink,
-    };
+    if (theme === "study_cards") {
+      pal = {
+        ...pal,
+        accent: customHex,
+        accentLine: customHex,
+        tableHeadBg: customHex,
+        tableHeadInk: "#FFFFFF",
+        tableHeadBorder: tone.ink,
+        directInk: tone.ink,
+        alsoInk: tone.ink,
+        logoBg: customHex,
+      };
+    } else {
+      pal = {
+        ...pal,
+        accent: tone.ink,
+        accentLine: tone.border,
+        tableHeadBg: tone.bg,
+        tableHeadInk: tone.ink,
+        tableHeadBorder: tone.ink,
+        directBg: tone.bg,
+        directBorder: tone.border,
+        directInk: tone.ink,
+        logoBg: tone.ink,
+      };
+    }
   }
 
   return pal;
+}
+
+const CARD_TAG_ICON_SVG = `<svg class="card-tag-svg" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M2.2 2h4.7c.4 0 .8.16 1.08.44l5.58 5.58a1.5 1.5 0 0 1 0 2.12l-3.42 3.42a1.5 1.5 0 0 1-2.12 0L2.44 7.98A1.53 1.53 0 0 1 2 6.9V2.2C2 2.09 2.09 2 2.2 2Z"/><circle cx="4.8" cy="4.8" r="1.2" fill="#FFFFFF"/></svg>`;
+
+function getCardHeaderIconSvg(key: string): string {
+  if (key === "word") {
+    return `<svg class="th-icon" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><rect x="3" y="2.5" width="14" height="15" rx="2.5" fill="#F87171"/><rect x="5.5" y="5.5" width="9" height="1.8" rx="0.9" fill="#FFFFFF"/><rect x="5.5" y="9" width="7" height="1.6" rx="0.8" fill="#FFFFFF" opacity="0.9"/><rect x="5.5" y="12.3" width="5.5" height="1.6" rx="0.8" fill="#FFFFFF" opacity="0.8"/></svg>`;
+  }
+  if (key === "syn") {
+    return `<svg class="th-icon" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" fill="none" stroke="#BFDBFE" stroke-width="1.9" stroke-linecap="round"><path d="M8.5 13.5H6.2a3.5 3.5 0 0 1 0-7h2.3M11.5 6.5h2.3a3.5 3.5 0 0 1 0 7h-2.3M7 10h6"/></svg>`;
+  }
+  if (key === "ant") {
+    return `<svg class="th-icon" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" fill="none" stroke="#FCA5A5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.2h12m0 0-3-3m3 3-3 3M16 12.8H4m0 0 3-3m-3 3 3 3"/></svg>`;
+  }
+  if (key === "bn") {
+    return `<svg class="th-icon" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><rect x="2" y="3" width="9" height="9" rx="2" fill="#BFDBFE"/><text x="6.5" y="9.8" text-anchor="middle" font-size="6.8" font-weight="800" fill="#1D409E" font-family="Arial,sans-serif">অ</text><rect x="9" y="8" width="9" height="9" rx="2" fill="#93C5FD"/><text x="13.5" y="14.6" text-anchor="middle" font-size="6.8" font-weight="800" fill="#1D409E" font-family="Arial,sans-serif">A</text></svg>`;
+  }
+  if (key === "tip" || key === "usage") {
+    return `<svg class="th-icon" viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" fill="none" stroke="#BFDBFE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.2"/><path d="M10 9.2v4.3M10 6.4h.01"/></svg>`;
+  }
+  return "";
 }
 
 export function resolvePdfPageMargins(marginPreset: MasterChartMarginPreset): {
@@ -494,12 +564,37 @@ function renderBlankPracticeLines(lines = 2): string {
     .join("")}</div>`;
 }
 
+function renderTableHeaderCell(
+  col: { key: string; label: string; isBn?: boolean },
+  isCards: boolean
+): string {
+  const cls = col.isBn ? ' class="bn-text"' : "";
+  if (!isCards) {
+    return `<th${cls}>${col.label}</th>`;
+  }
+  const icon = getCardHeaderIconSvg(col.key);
+  return `<th${cls}><span class="th-inner">${icon}<span>${col.label}</span></span></th>`;
+}
+
+function renderBanglaCellContent(
+  meaning: string,
+  isCards: boolean
+): string {
+  const clean = (meaning || "").trim();
+  if (!clean) return `<span class="muted-dash">—</span>`;
+  if (!isCards) return escapeHtml(clean);
+  return `<div class="bn-bullet"><span class="bn-dot">•</span><span class="bn-copy">${escapeHtml(
+    clean
+  )}</span></div>`;
+}
+
 function renderSynAntSection(
   section: MasterChartPrintSection,
   style: MasterChartPrintStyleOptions,
   orientation: MasterChartPrintOrientation
 ): string {
   const isPortrait = orientation === "portrait";
+  const isCards = style.theme === "study_cards";
   const showBadges = style.showInlineBadges && style.highlightStyle !== "none";
   const numPct = isPortrait ? 11.5 : 8.5;
 
@@ -508,15 +603,32 @@ function renderSynAntSection(
   if (style.showRowNum) {
     cols.push({ key: "num", label: "#", weight: 0, fixedPct: numPct });
   }
-  cols.push({ key: "word", label: "Word", weight: isPortrait ? 17.5 : 16 });
+  cols.push({
+    key: "word",
+    label: "Word",
+    weight: isCards ? (isPortrait ? 20 : 19) : isPortrait ? 17.5 : 16,
+  });
   if (style.showSynonyms) {
-    cols.push({ key: "syn", label: "Synonyms", weight: isPortrait ? 27 : 29.5 });
+    cols.push({
+      key: "syn",
+      label: "Synonyms",
+      weight: isCards ? (isPortrait ? 28 : 29) : isPortrait ? 27 : 29.5,
+    });
   }
   if (style.showAntonyms) {
-    cols.push({ key: "ant", label: "Antonyms", weight: isPortrait ? 26 : 28 });
+    cols.push({
+      key: "ant",
+      label: "Antonyms",
+      weight: isCards ? (isPortrait ? 28 : 29) : isPortrait ? 26 : 28,
+    });
   }
   if (style.showBangla) {
-    cols.push({ key: "bn", label: "বাংলা অর্থ", isBn: true, weight: 18 });
+    cols.push({
+      key: "bn",
+      label: "বাংলা অর্থ",
+      isBn: true,
+      weight: isCards ? (isPortrait ? 24 : 23) : 18,
+    });
   }
 
   const rowsHtml = section.entries
@@ -528,9 +640,11 @@ function renderSynAntSection(
 
       const useHeadAdmHighlight =
         entry.headwordCameAtAdmission && style.highlightStyle !== "none";
-      const headwordHtml = useHeadAdmHighlight
-        ? `<span class="kw-head-adm">${escapeHtml(entry.word)}</span>`
-        : `<span class="kw-head-plain">${escapeHtml(entry.word)}</span>`;
+      const headwordHtml = isCards
+        ? `<span class="card-headword">${escapeHtml(entry.word)}</span>`
+        : useHeadAdmHighlight
+          ? `<span class="kw-head-adm">${escapeHtml(entry.word)}</span>`
+          : `<span class="kw-head-plain">${escapeHtml(entry.word)}</span>`;
 
       const synAdmLabels = dedupeLabels(entry.synBadges);
       const synBoardLabels = dedupeLabels(entry.boardSynBadges.map((b) => b.label));
@@ -539,13 +653,23 @@ function renderSynAntSection(
         entry.synTermHighlights,
         style.highlightStyle
       );
+      const synAllCardLabels = dedupeLabels([...synAdmLabels, ...synBoardLabels]);
       const synSubBadges =
         showBadges && (synAdmLabels.length > 0 || synBoardLabels.length > 0)
-          ? `<div class="cell-badges">${synAdmLabels
-              .map((b) => `<span class="pill-adm">Syn: ${escapeHtml(b)}</span>`)
-              .join("")}${synBoardLabels
-              .map((b) => `<span class="pill-board">Syn: ${escapeHtml(b)}</span>`)
-              .join("")}</div>`
+          ? isCards
+            ? `<div class="card-tags">${synAllCardLabels
+                .map(
+                  (b) =>
+                    `<span class="card-tag">${CARD_TAG_ICON_SVG}<span>Syn: ${escapeHtml(
+                      b
+                    )}</span></span>`
+                )
+                .join("")}</div>`
+            : `<div class="cell-badges">${synAdmLabels
+                .map((b) => `<span class="pill-adm">Syn: ${escapeHtml(b)}</span>`)
+                .join("")}${synBoardLabels
+                .map((b) => `<span class="pill-board">Syn: ${escapeHtml(b)}</span>`)
+                .join("")}</div>`
           : "";
 
       const antAdmLabels = dedupeLabels(entry.antBadges);
@@ -555,13 +679,23 @@ function renderSynAntSection(
         entry.antTermHighlights,
         style.highlightStyle
       );
+      const antAllCardLabels = dedupeLabels([...antAdmLabels, ...antBoardLabels]);
       const antSubBadges =
         showBadges && (antAdmLabels.length > 0 || antBoardLabels.length > 0)
-          ? `<div class="cell-badges">${antAdmLabels
-              .map((b) => `<span class="pill-adm">Ant: ${escapeHtml(b)}</span>`)
-              .join("")}${antBoardLabels
-              .map((b) => `<span class="pill-board">Ant: ${escapeHtml(b)}</span>`)
-              .join("")}</div>`
+          ? isCards
+            ? `<div class="card-tags">${antAllCardLabels
+                .map(
+                  (b) =>
+                    `<span class="card-tag">${CARD_TAG_ICON_SVG}<span>Ant: ${escapeHtml(
+                      b
+                    )}</span></span>`
+                )
+                .join("")}</div>`
+            : `<div class="cell-badges">${antAdmLabels
+                .map((b) => `<span class="pill-adm">Ant: ${escapeHtml(b)}</span>`)
+                .join("")}${antBoardLabels
+                .map((b) => `<span class="pill-board">Ant: ${escapeHtml(b)}</span>`)
+                .join("")}</div>`
           : "";
 
       const cells: string[] = [];
@@ -576,7 +710,7 @@ function renderSynAntSection(
           `<td class="col-syn">${
             style.practiceMode === "blank_syn_ant"
               ? renderBlankPracticeLines(2)
-              : `${synTerms}${synSubBadges}`
+              : `<div class="terms-line">${synTerms}</div>${synSubBadges}`
           }</td>`
         );
       }
@@ -585,7 +719,7 @@ function renderSynAntSection(
           `<td class="col-ant">${
             style.practiceMode === "blank_syn_ant"
               ? renderBlankPracticeLines(2)
-              : `${antTerms}${antSubBadges}`
+              : `<div class="terms-line">${antTerms}</div>${antSubBadges}`
           }</td>`
         );
       }
@@ -594,7 +728,7 @@ function renderSynAntSection(
           `<td class="col-bn bn-text">${
             style.practiceMode === "blank_bangla"
               ? renderBlankPracticeLines(1)
-              : escapeHtml(entry.banglaMeaning || "—")
+              : renderBanglaCellContent(entry.banglaMeaning, isCards)
           }</td>`
         );
       }
@@ -603,13 +737,11 @@ function renderSynAntSection(
     })
     .join("");
 
-  return `<table class="chart-table">
+  return `<table class="chart-table${isCards ? " table-cards" : ""}">
     ${buildProportionalColgroup(cols)}
     <thead>
       <tr>
-        ${cols
-          .map((c) => `<th${c.isBn ? ' class="bn-text"' : ""}>${c.label}</th>`)
-          .join("")}
+        ${cols.map((c) => renderTableHeaderCell(c, isCards)).join("")}
       </tr>
     </thead>
     <tbody>
@@ -624,6 +756,7 @@ function renderSpellingSection(
   orientation: MasterChartPrintOrientation
 ): string {
   const isPortrait = orientation === "portrait";
+  const isCards = style.theme === "study_cards";
   const cols: Array<{ key: string; label: string; isBn?: boolean; weight: number; fixedPct?: number }> =
     [];
   if (style.showRowNum) {
@@ -642,14 +775,18 @@ function renderSpellingSection(
       if (style.showRowNum) {
         cells.push(`<td class="col-num">${escapeHtml(rowCode)}</td>`);
       }
-      cells.push(`<td class="col-word"><span class="kw-spell">${escapeHtml(entry.word)}</span></td>`);
+      cells.push(
+        `<td class="col-word"><span class="${isCards ? "card-headword" : "kw-spell"}">${escapeHtml(
+          entry.word
+        )}</span></td>`
+      );
       cells.push(`<td>${escapeHtml(entry.tipOrUsage || "—")}</td>`);
       if (style.showBangla) {
         cells.push(
           `<td class="col-bn bn-text">${
             style.practiceMode === "blank_bangla"
               ? renderBlankPracticeLines(1)
-              : escapeHtml(entry.banglaMeaning || "—")
+              : renderBanglaCellContent(entry.banglaMeaning, isCards)
           }</td>`
         );
       }
@@ -657,13 +794,11 @@ function renderSpellingSection(
     })
     .join("");
 
-  return `<table class="chart-table">
+  return `<table class="chart-table${isCards ? " table-cards" : ""}">
     ${buildProportionalColgroup(cols)}
     <thead>
       <tr>
-        ${cols
-          .map((c) => `<th${c.isBn ? ' class="bn-text"' : ""}>${c.label}</th>`)
-          .join("")}
+        ${cols.map((c) => renderTableHeaderCell(c, isCards)).join("")}
       </tr>
     </thead>
     <tbody>
@@ -678,6 +813,7 @@ function renderPrepositionSection(
   orientation: MasterChartPrintOrientation
 ): string {
   const isPortrait = orientation === "portrait";
+  const isCards = style.theme === "study_cards";
   const cols: Array<{ key: string; label: string; weight: number; fixedPct?: number }> = [];
   if (style.showRowNum) {
     cols.push({ key: "num", label: "#", weight: 0, fixedPct: isPortrait ? 9 : 8 });
@@ -692,7 +828,9 @@ function renderPrepositionSection(
         cells.push(`<td class="col-num">${entry.rowNumber}</td>`);
       }
       cells.push(
-        `<td class="col-word"><span class="kw-head-plain">${escapeHtml(entry.word)}</span></td>`
+        `<td class="col-word"><span class="${
+          isCards ? "card-headword" : "kw-head-plain"
+        }">${escapeHtml(entry.word)}</span></td>`
       );
       cells.push(
         `<td>${
@@ -705,11 +843,11 @@ function renderPrepositionSection(
     })
     .join("");
 
-  return `<table class="chart-table">
+  return `<table class="chart-table${isCards ? " table-cards" : ""}">
     ${buildProportionalColgroup(cols)}
     <thead>
       <tr>
-        ${cols.map((c) => `<th>${c.label}</th>`).join("")}
+        ${cols.map((c) => renderTableHeaderCell(c, isCards)).join("")}
       </tr>
     </thead>
     <tbody>
@@ -737,11 +875,14 @@ export function buildMasterChartPdfHtml(
 
   const resolvedTheme: MasterChartPrintTheme =
     styleInput?.theme ?? (colorMode === "bw" ? "bw" : DEFAULT_PRINT_STYLE_OPTIONS.theme);
+  const isCards = resolvedTheme === "study_cards";
 
   const style: MasterChartPrintStyleOptions = {
     ...DEFAULT_PRINT_STYLE_OPTIONS,
     ...styleInput,
     theme: resolvedTheme,
+    showRowNum:
+      styleInput?.showRowNum ?? (resolvedTheme === "study_cards" ? false : true),
     showInlineBadges:
       styleInput?.showInlineBadges ??
       (typeof showBadges === "boolean" ? showBadges : DEFAULT_PRINT_STYLE_OPTIONS.showInlineBadges),
@@ -785,6 +926,26 @@ export function buildMasterChartPdfHtml(
           : "1.9mm";
   const padX = isPortrait ? "1.5mm" : "2mm";
 
+  const cardPadY =
+    style.density === "tight"
+      ? isPortrait
+        ? "1.7mm"
+        : "2mm"
+      : style.density === "spacious"
+        ? isPortrait
+          ? "3mm"
+          : "3.4mm"
+        : isPortrait
+          ? "2.2mm"
+          : "2.6mm";
+  const cardPadX = isPortrait ? "2.4mm" : "3.2mm";
+  const cardGapY =
+    style.density === "tight"
+      ? "3.5px"
+      : style.density === "spacious"
+        ? "8px"
+        : "5.5px";
+
   const sheetMaxWidth = orientation === "landscape" ? "277mm" : "192mm";
   const hasSynAnt = sections.some((s) => s.chartType === "SYN_ANT");
 
@@ -817,11 +978,17 @@ export function buildMasterChartPdfHtml(
 
   const legendHtml =
     hasSynAnt && style.showLegend && style.highlightStyle !== "none" && style.practiceMode === "none"
-      ? `<div class="legend-strip">
-          <span class="legend-item"><span class="sw sw-direct"></span>Came at Admission (Exact Answer)</span>
-          <span class="legend-item"><span class="sw sw-also"></span>Also Asked in Admission</span>
-          <span class="legend-item"><span class="sw sw-board"></span>HSC Board Question</span>
-        </div>`
+      ? isCards
+        ? `<div class="legend-strip">
+            <span class="legend-item"><span class="card-leg-word">Word</span>Main Headword</span>
+            <span class="legend-item"><span class="card-leg-ans">Bold Blue</span>Asked in Admission / Board Exam</span>
+            <span class="legend-item"><span class="card-tag">${CARD_TAG_ICON_SVG}<span>Exam Tag</span></span>University / HSC Session</span>
+          </div>`
+        : `<div class="legend-strip">
+            <span class="legend-item"><span class="sw sw-direct"></span>Came at Admission (Exact Answer)</span>
+            <span class="legend-item"><span class="sw sw-also"></span>Also Asked in Admission</span>
+            <span class="legend-item"><span class="sw sw-board"></span>HSC Board Question</span>
+          </div>`
       : "";
 
   const practiceBannerHtml =
@@ -837,19 +1004,21 @@ export function buildMasterChartPdfHtml(
       : "";
 
   const themeBadgeLabel =
-    style.theme === "bw"
-      ? "Laser B&W"
-      : style.theme === "warm_book"
-        ? "Warm Book"
-        : style.theme === "academic_navy"
-          ? "Academic Navy"
-          : style.theme === "soft_teal"
-            ? "Soft Teal"
-            : style.theme === "royal_plum"
-              ? "Editorial Plum"
-              : style.theme === "soft_sage"
-                ? "Soft Sage"
-                : "Classic Paper";
+    style.theme === "study_cards"
+      ? "Modern Cards"
+      : style.theme === "bw"
+        ? "Laser B&W"
+        : style.theme === "warm_book"
+          ? "Warm Book"
+          : style.theme === "academic_navy"
+            ? "Academic Navy"
+            : style.theme === "soft_teal"
+              ? "Soft Teal"
+              : style.theme === "royal_plum"
+                ? "Editorial Plum"
+                : style.theme === "soft_sage"
+                  ? "Soft Sage"
+                  : "Classic Paper";
 
   const toolbarHtml = previewMode
     ? `<div class="no-print toolbar-bar">
@@ -1236,6 +1405,164 @@ ${
   font-size: ${pt(isPortrait ? 7.6 : 8.2)};
   font-weight: 500;
   color: ${pal.ink};
+}
+
+/* ===== Modern Study Cards Theme (rounded cobalt header + separated row cards) ===== */
+.table-cards {
+  border-collapse: separate;
+  border-spacing: 0 ${cardGapY};
+  margin-top: -${cardGapY};
+}
+
+.table-cards thead th {
+  background: ${pal.tableHeadBg};
+  color: #FFFFFF;
+  border: none;
+  border-right: 0.6pt solid rgba(255, 255, 255, 0.24);
+  padding: ${isPortrait ? "2.1mm 2.3mm" : "2.5mm 3.2mm"};
+  font-size: ${pt(isPortrait ? 7.2 : 8)};
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.table-cards thead th:first-child {
+  border-top-left-radius: 7px;
+  border-bottom-left-radius: 7px;
+}
+
+.table-cards thead th:last-child {
+  border-right: none;
+  border-top-right-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5.5px;
+  vertical-align: middle;
+}
+
+.th-icon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.table-cards tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.table-cards tbody td {
+  background: #FFFFFF;
+  padding: ${cardPadY} ${cardPadX};
+  border: none;
+  border-top: 0.7pt solid ${pal.border};
+  border-bottom: 0.7pt solid ${pal.border};
+  border-right: 0.5pt solid #E5ECF5;
+  vertical-align: middle;
+  font-size: ${pt(isPortrait ? 8 : 8.8)};
+  line-height: 1.42;
+  color: #1A202C;
+}
+
+.table-cards tbody td:first-child {
+  border-left: 3.2pt solid #C8232C;
+  border-top-left-radius: 7px;
+  border-bottom-left-radius: 7px;
+}
+
+.table-cards tbody td:last-child {
+  border-right: 0.7pt solid ${pal.border};
+  border-top-right-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.card-headword {
+  display: inline-block;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  font-size: ${pt(isPortrait ? 9.1 : 10.2)};
+  color: #C8232C;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.table-cards .terms-line {
+  color: #1A202C;
+  font-weight: 500;
+}
+
+.table-cards .term-direct,
+.table-cards .term-also {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  font-weight: 700;
+  color: ${pal.directInk};
+}
+
+.card-tags {
+  margin-top: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  color: #C8232C;
+  font-size: ${pt(isPortrait ? 6.4 : 7)};
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 100%;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.card-tag-svg {
+  flex-shrink: 0;
+  color: #C8232C;
+}
+
+.bn-bullet {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.bn-dot {
+  color: #C8232C;
+  font-weight: 800;
+  font-size: ${pt(isPortrait ? 9.2 : 10.2)};
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.bn-copy {
+  color: #111827;
+  font-weight: 600;
+  font-size: ${pt(isPortrait ? 8 : 8.8)};
+  line-height: 1.42;
+}
+
+.card-leg-word {
+  font-weight: 800;
+  color: #C8232C;
+  margin-right: 2px;
+}
+
+.card-leg-ans {
+  font-weight: 700;
+  color: ${pal.directInk};
+  margin-right: 2px;
 }
 
 .practice-lines {

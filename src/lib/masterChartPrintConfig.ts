@@ -1,6 +1,7 @@
 import { EnrichedMasterChartEntry } from "@/lib/masterChartEnricher";
 
 export type MasterChartPrintTheme =
+  | "study_cards"
   | "notebook"
   | "academic_navy"
   | "warm_book"
@@ -26,11 +27,19 @@ export interface PrintThemeOption {
 
 export const PRINT_THEME_OPTIONS: PrintThemeOption[] = [
   {
+    id: "study_cards",
+    nameEn: "Modern Cards",
+    nameBn: "মডার্ন কার্ড",
+    descEn: "Royal blue header, crimson headwords, blue exam answers & rounded row cards (Default)",
+    descBn: "রয়্যাল ব্লু হেডার, লাল হেডওয়ার্ড, নীল হাইলাইট ও রাউন্ডেড রো কার্ড (ডিফল্ট)",
+    swatches: ["#2147A8", "#C8232C", "#FFFFFF"],
+  },
+  {
     id: "notebook",
     nameEn: "Classic Paper",
     nameBn: "ক্লাসিক পেপার",
-    descEn: "Crisp charcoal slate & ink wash — no harsh web colors (Default)",
-    descBn: "খাতায় পড়ার জন্য পরিষ্কার স্লেট ও হালকা ইঙ্ক গ্রেডিং (ডিফল্ট)",
+    descEn: "Ink-saving pale slate header & soft charcoal highlights",
+    descBn: "কালি-সাশ্রয়ী হালকা স্লেট হেডার ও পরিষ্কার পেপার গ্রেডিং",
     swatches: ["#EEF1F5", "#1E293B", "#475569"],
   },
   {
@@ -48,14 +57,6 @@ export const PRINT_THEME_OPTIONS: PrintThemeOption[] = [
     descEn: "Soft parchment & terracotta textbook tone — gentle on eyes",
     descBn: "চোখের আরামের জন্য হালকা বইয়ের মতো সেপিয়া ও টেরাকোটা টোন",
     swatches: ["#F4EEE3", "#6B2D1A", "#B86B52"],
-  },
-  {
-    id: "soft_teal",
-    nameEn: "Soft Teal",
-    nameBn: "সফট টিল",
-    descEn: "Calm ink-saving study teal — crisp on white A4 sheets",
-    descBn: "কালি-সাশ্রয়ী শান্ত টিল গ্রেডিং — সাদা কাগজে অত্যন্ত স্পষ্ট",
-    swatches: ["#EBF5F4", "#0F5252", "#469696"],
   },
   {
     id: "royal_plum",
@@ -255,13 +256,13 @@ export interface MasterChartPrintStyleOptions {
 }
 
 export const DEFAULT_PRINT_STYLE_OPTIONS: MasterChartPrintStyleOptions = {
-  theme: "notebook",
+  theme: "study_cards",
   accentColor: "",
   highlightStyle: "subtle",
   fontScale: "standard",
   density: "comfortable",
   marginPreset: "standard",
-  showRowNum: true,
+  showRowNum: false,
   showSynonyms: true,
   showAntonyms: true,
   showBangla: true,
@@ -278,6 +279,7 @@ export function parsePrintThemeParam(
 ): MasterChartPrintTheme {
   const t = (themeParam || "").trim().toLowerCase();
   if (
+    t === "study_cards" ||
     t === "notebook" ||
     t === "warm_book" ||
     t === "academic_navy" ||
@@ -291,7 +293,7 @@ export function parsePrintThemeParam(
   if ((legacyColorMode || "").trim().toLowerCase() === "bw") {
     return "bw";
   }
-  return "notebook";
+  return "study_cards";
 }
 
 export function parseCsvParam(raw: string | null, maxItems = 30): string[] {

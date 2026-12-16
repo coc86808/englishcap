@@ -103,6 +103,14 @@ export async function GET(request: NextRequest) {
     );
     const legacyShowBadges = searchParams.get("showBadges") !== "0";
 
+    const showNumParam = searchParams.get("showNum");
+    const showRowNum =
+      showNumParam === "1"
+        ? true
+        : showNumParam === "0"
+          ? false
+          : theme !== "study_cards";
+
     const style: MasterChartPrintStyleOptions = {
       theme,
       accentColor: sanitizeHexColor(searchParams.get("accent")),
@@ -110,7 +118,7 @@ export async function GET(request: NextRequest) {
       fontScale: parseFontScaleParam(searchParams.get("font")),
       density: parseDensityParam(searchParams.get("density")),
       marginPreset: parseMarginParam(searchParams.get("margin")),
-      showRowNum: searchParams.get("showNum") !== "0",
+      showRowNum,
       showSynonyms: searchParams.get("showSyn") !== "0",
       showAntonyms: searchParams.get("showAnt") !== "0",
       showBangla: searchParams.get("showBn") !== "0",

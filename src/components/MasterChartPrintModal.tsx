@@ -112,7 +112,9 @@ export function MasterChartPrintModal({
   const [marginPreset, setMarginPreset] = useState<MasterChartMarginPreset>(
     DEFAULT_PRINT_STYLE_OPTIONS.marginPreset
   );
-  const [showRowNum, setShowRowNum] = useState(true);
+  const [showRowNum, setShowRowNum] = useState(
+    DEFAULT_PRINT_STYLE_OPTIONS.showRowNum
+  );
   const [showSynonyms, setShowSynonyms] = useState(true);
   const [showAntonyms, setShowAntonyms] = useState(true);
   const [showBangla, setShowBangla] = useState(true);
@@ -175,7 +177,7 @@ export function MasterChartPrintModal({
     setFontScale(DEFAULT_PRINT_STYLE_OPTIONS.fontScale);
     setDensity(DEFAULT_PRINT_STYLE_OPTIONS.density);
     setMarginPreset(DEFAULT_PRINT_STYLE_OPTIONS.marginPreset);
-    setShowRowNum(true);
+    setShowRowNum(theme !== "study_cards");
     setShowSynonyms(true);
     setShowAntonyms(true);
     setShowBangla(true);
@@ -186,6 +188,8 @@ export function MasterChartPrintModal({
     setAccentColor("");
     setErrorMsg("");
   }
+
+  const defaultRowNumForTheme = theme !== "study_cards";
 
   const activeAdvancedCount = useMemo(() => {
     let n = 0;
@@ -200,7 +204,14 @@ export function MasterChartPrintModal({
     if (fontScale !== DEFAULT_PRINT_STYLE_OPTIONS.fontScale) n += 1;
     if (density !== DEFAULT_PRINT_STYLE_OPTIONS.density) n += 1;
     if (marginPreset !== DEFAULT_PRINT_STYLE_OPTIONS.marginPreset) n += 1;
-    if (!showRowNum || !showSynonyms || !showAntonyms || !showBangla) n += 1;
+    if (
+      showRowNum !== defaultRowNumForTheme ||
+      !showSynonyms ||
+      !showAntonyms ||
+      !showBangla
+    ) {
+      n += 1;
+    }
     if (!showInlineBadges || !showLegend || !zebraRows) n += 1;
     if (practiceMode !== "none") n += 1;
     return n;
@@ -218,6 +229,7 @@ export function MasterChartPrintModal({
     density,
     marginPreset,
     showRowNum,
+    defaultRowNumForTheme,
     showSynonyms,
     showAntonyms,
     showBangla,
@@ -271,7 +283,9 @@ export function MasterChartPrintModal({
     if (toRow.trim()) params.set("to", toRow.trim());
     if (customTitle.trim()) params.set("title", customTitle.trim().slice(0, 80));
 
-    if (!showRowNum) params.set("showNum", "0");
+    if (showRowNum !== defaultRowNumForTheme) {
+      params.set("showNum", showRowNum ? "1" : "0");
+    }
     if (!showSynonyms) params.set("showSyn", "0");
     if (!showAntonyms) params.set("showAnt", "0");
     if (!showBangla) params.set("showBn", "0");
@@ -302,6 +316,7 @@ export function MasterChartPrintModal({
     toRow,
     customTitle,
     showRowNum,
+    defaultRowNumForTheme,
     showSynonyms,
     showAntonyms,
     showBangla,
@@ -572,6 +587,7 @@ export function MasterChartPrintModal({
                 }`}
                 onClick={() => {
                   setTheme(opt.id);
+                  setShowRowNum(opt.id !== "study_cards");
                   if (opt.id === "bw") setAccentColor("");
                 }}
               >
@@ -593,6 +609,8 @@ export function MasterChartPrintModal({
 
           {/* Direct Word Highlight & Header Accent Color Selector + Live Paper Sample */}
           {(() => {
+            const isStudyCards = theme === "study_cards";
+            const cardsHeadBg = accentColor || "#2147A8";
             const sampleTone =
               theme === "bw"
                 ? { bg: "#EFEFEF", border: "#222222", ink: "#111111" }
@@ -638,7 +656,7 @@ export function MasterChartPrintModal({
                         }`}
                         style={{ backgroundColor: preset.hex }}
                         onClick={() => {
-                          if (theme === "bw") setTheme("notebook");
+                          if (theme === "bw") setTheme("study_cards");
                           setAccentColor(preset.hex);
                         }}
                       />
@@ -652,9 +670,9 @@ export function MasterChartPrintModal({
                       type="color"
                       id="print-accent-custom"
                       className={styles.customColorInput}
-                      value={accentColor || activeThemeObj.swatches[1]}
+                      value={accentColor || activeThemeObj.swatches[0]}
                       onChange={(e) => {
-                        if (theme === "bw") setTheme("notebook");
+                        if (theme === "bw") setTheme("study_cards");
                         setAccentColor(e.target.value.toUpperCase());
                       }}
                     />
@@ -667,30 +685,57 @@ export function MasterChartPrintModal({
                   className={styles.paperSampleBox}
                   aria-label="Live paper color preview"
                 >
-                  <span
-                    className={styles.paperSampleHead}
-                    style={{
-                      backgroundColor: sampleTone.bg,
-                      color: sampleTone.ink,
-                      borderBottom: `2px solid ${sampleTone.ink}`,
-                    }}
-                  >
-                    WORD
-                  </span>
-                  <span
-                    className={styles.paperSampleWord}
-                    style={
-                      highlightStyle === "none"
-                        ? { color: sampleTone.ink }
-                        : {
-                            backgroundColor: sampleTone.bg,
-                            color: sampleTone.ink,
-                            border: `1px solid ${sampleTone.border}`,
-                          }
-                    }
-                  >
-                    Abjure
-                  </span>
+                  {isStudyCards ? (
+                    <>
+                      <span
+                        className={styles.paperSampleHead}
+                        style={{
+                          backgroundColor: cardsHeadBg,
+                          color: "#FFFFFF",
+                        }}
+                      >
+                        WORD
+                      </span>
+                      <span
+                        className={styles.paperSampleWord}
+                        style={{
+                          color: "#C8232C",
+                          backgroundColor: "#FFFFFF",
+                          border: "1px solid #D4DFEC",
+                          borderLeft: "3px solid #C8232C",
+                        }}
+                      >
+                        Abjure
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        className={styles.paperSampleHead}
+                        style={{
+                          backgroundColor: sampleTone.bg,
+                          color: sampleTone.ink,
+                          borderBottom: `2px solid ${sampleTone.ink}`,
+                        }}
+                      >
+                        WORD
+                      </span>
+                      <span
+                        className={styles.paperSampleWord}
+                        style={
+                          highlightStyle === "none"
+                            ? { color: sampleTone.ink }
+                            : {
+                                backgroundColor: sampleTone.bg,
+                                color: sampleTone.ink,
+                                border: `1px solid ${sampleTone.border}`,
+                              }
+                        }
+                      >
+                        Abjure
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             );
