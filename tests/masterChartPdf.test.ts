@@ -109,7 +109,7 @@ describe("masterChartPdfTemplate", () => {
     );
   });
 
-  it("renders SYN_ANT highlights, Bangla meaning, HSC BOARD tag, and omits ADMISSION pill", () => {
+  it("renders SYN_ANT highlights and Bangla meaning while omitting ADMISSION and HSC BOARD headword pills", () => {
     const html = buildMasterChartPdfHtml({
       sections: [
         {
@@ -133,7 +133,8 @@ describe("masterChartPdfTemplate", () => {
     expect(html).toContain('class="kw-head-adm">Abjure</span>');
     expect(html).toContain('class="term-direct">Champion</span>');
     expect(html).toContain('class="term-also">Renounce</span>');
-    expect(html).toContain("HSC BOARD");
+    expect(html).not.toContain(">HSC BOARD<");
+    expect(html).not.toContain("tag-hsc-board");
     expect(html).toContain("Ant: JU E 19-20 Set-C");
     expect(html).not.toContain("<th>Exam Tags</th>");
     expect(html).not.toContain(">ADMISSION<");

@@ -532,11 +532,6 @@ function renderSynAntSection(
         ? `<span class="kw-head-adm">${escapeHtml(entry.word)}</span>`
         : `<span class="kw-head-plain">${escapeHtml(entry.word)}</span>`;
 
-      const hscTagHtml =
-        showBadges && entry.boardBadges.length > 0
-          ? `<div class="head-tags"><span class="tag-hsc-board">HSC BOARD</span></div>`
-          : "";
-
       const synAdmLabels = dedupeLabels(entry.synBadges);
       const synBoardLabels = dedupeLabels(entry.boardSynBadges.map((b) => b.label));
       const synTerms = renderSynAntTermsHtml(
@@ -575,7 +570,7 @@ function renderSynAntSection(
           `<td class="col-num ${isBoardRow ? "num-board" : ""}">${escapeHtml(rowCode)}</td>`
         );
       }
-      cells.push(`<td class="col-word">${headwordHtml}${hscTagHtml}</td>`);
+      cells.push(`<td class="col-word">${headwordHtml}</td>`);
       if (style.showSynonyms) {
         cells.push(
           `<td class="col-syn">${
@@ -1164,29 +1159,6 @@ ${
   font-weight: 700;
   font-size: ${pt(isPortrait ? 8 : 8.6)};
   color: ${pal.wordSpell};
-}
-
-.head-tags {
-  margin-top: 2px;
-  max-width: 100%;
-}
-
-.tag-hsc-board {
-  display: inline-block;
-  box-sizing: border-box;
-  max-width: 100%;
-  white-space: normal;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-  line-height: 1.25;
-  padding: ${isPortrait ? "0.8px 4px" : "0.5px 4.5px"};
-  border-radius: 3.5px;
-  font-size: ${pt(isPortrait ? 5.7 : 6.1)};
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: ${pal.boardBg};
-  border: 0.55pt solid ${pal.boardBorder};
-  color: ${pal.boardInk};
 }
 
 .term-direct {
